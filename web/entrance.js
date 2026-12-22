@@ -17,11 +17,11 @@ function entrance(){
    <div class="frontBar">
     <a href="#overview" class="wordmark">investiq</a>
     <div class="frontLinks"><a href="#dashboard">Dashboard</a><a href="#funds">Funds</a><a href="#xray">Analytics</a><a href="#trading">Trading</a></div>
-    <div class="access"><a href="${profile?'#library':'#signin'}">${profile?'My library':'Sign in'}</a><a class="launch" href="#dashboard"><b>↗</b> Launch app</a><button id="frontToggle" aria-label="Show navigation" aria-expanded="false">${icon('menu')}</button></div>
+    <div class="access"><a href="${profile?'#library':'#signin'}">${data.preview?'Local app':profile?'My library':'Sign in'}</a><a class="launch" href="#dashboard"><b>↗</b> Launch app</a><button id="frontToggle" aria-label="Show navigation" aria-expanded="false">${icon('menu')}</button></div>
    </div>
    <div class="frontIntro"><div class="eyebrow">InvestIQ · AI for investors</div>
     <h1><span>A clearer view</span>of your investments</h1>
-    <p>Explore funds and practice trading with AI that<br> explains the numbers behind your investments.</p>
+    <p>${data.preview?'Explore a historical snapshot of funds and stocks.<br>Compare plans and try the investing tools.':'Explore funds and practice trading with AI that<br> explains the numbers behind your investments.'}</p>
    </div>
    <section class="preview" aria-label="InvestIQ dashboard preview">
     <div class="previewRail">

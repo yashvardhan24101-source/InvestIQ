@@ -255,13 +255,13 @@ async function renderScreen(){
  document.body.dataset.view=view
  const section=Object.keys(groups).find(k=>view in groups[k])
  const category={overview:'Dashboard',money:'My money',explore:'Investing tools',chat:'Research',activity:'Activity'}
- $('sectionName').textContent=view==='overview'?'Investment workspace':category[section]||'Account'
+ $('sectionName').textContent=view==='overview'?(data.preview?'Historical preview · '+day(data.stocks[0].day):'Investment workspace'):category[section]||'Account'
  $('trailLabel').textContent=view==='overview'?'':' / '+titles[view]
  $('trail').querySelector('a').setAttribute('aria-current',view==='overview'?'page':'false')
  document.title=titles[view]+' · InvestIQ'
  closeRail()
  $('date').innerHTML=icon('calendar')+' Updated '+new Date(data.refresh).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
- if(['signin','register'].includes(view)){
+ if(!data.preview&&['signin','register'].includes(view)){
   removeSubnav()
   document.querySelector('.headline').hidden=true
   window.scrollTo(0,0)
@@ -273,6 +273,13 @@ async function renderScreen(){
   document.querySelector('.headline').hidden=true
   window.scrollTo(0,0)
   return entrance()
+ }
+ if(data.preview&&['signin','register','library','alerts','trading'].includes(view)){
+  removeSubnav()
+  document.querySelector('.headline').hidden=true
+  const trading=view==='trading'
+  page.innerHTML='<section class="card full"><h2>'+(trading?'Paper trading':'Personal accounts')+' · Local app</h2><p>Use the local edition for Google sign-in, private records, live quotes and background paper orders. The public preview uses a historical snapshot.</p><div class="choices"><a class="primary" href="#dashboard">Dashboard</a><a class="outline" href="https://github.com/yashvardhan24101-source/InvestIQ#quick-start">Get the local app</a></div></section>'
+  return
  }
  if(await journey(current)||current!==version)return
  if(['library','alerts'].includes(view))return personalPage()
@@ -414,6 +421,10 @@ window.addEventListener('resize',()=>{if(chart.length)draw()})
 async function init(){
  try{
   ;[data,disclosures]=await Promise.all([api('dashboard'),api('disclosures'),loadAccount()])
+  if(data.preview){
+   $('account').textContent='Local app'
+   document.title='InvestIQ preview'
+  }
   syncWorkspace()
   window.onhashchange=transitionWorkspace
   await render()

@@ -2,6 +2,10 @@
 
 Investment research, fund comparisons and paper trading with local accounts and optional Google sign-in.
 
+## Hosted preview
+
+Vercel serves the web interface and a read-only FastAPI guest service. The preview uses a limited dated snapshot of fund and stock figures. It supports charts, comparison tools, calculation and document review. Use only sample documents on the public site. Avoid submitting private data. Full indexed research, personal accounts, Google login, the broker connection and background trading require the local edition. The preview has no access to local credentials or personal storage.
+
 ## Quick start
 
 Use Python 3.12 in a virtual environment. Run the following commands in the repository root.

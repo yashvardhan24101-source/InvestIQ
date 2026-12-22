@@ -1,0 +1,6 @@
+{
+ "framework": null,
+ "outputDirectory": "web",
+ "functions": {"api/index.py": {"includeFiles": "{server.py,api/market.db3,conversation.py,analysis_tools.py,timeline.py}"}},
+ "rewrites": [{"source": "/api/(.*)", "destination": "/api/index"}]
+}

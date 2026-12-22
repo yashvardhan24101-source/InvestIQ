@@ -2,7 +2,7 @@
 import re
 from pydantic import BaseModel, Field
 from analysis_tools import Portfolio, redact, xray, analyze
-from retrieval import Encoder
+import os
 from functools import lru_cache
 from decimal import Decimal
 
@@ -86,6 +86,7 @@ def portfolio_answer(db,turn,q):
 
 @lru_cache(maxsize=1)
 def document_encoder():
+    from retrieval import Encoder
     return Encoder()
 
 def passages(q,pages):
@@ -109,6 +110,8 @@ def passages(q,pages):
     best=sorted(set(candidates),reverse=True)[:24]
     if not best:
         return []
+    if os.getenv('INVESTIQ_PREVIEW')=='1':
+        return [dict(title='Your document',locator=f'Page {n}',text=line) for _,n,line in best[:3]]
     encoder=document_encoder()
     vectors=encoder.encode([q]+[r[2] for r in best])
     similarities=vectors[1:] @ vectors[0]

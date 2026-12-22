@@ -1,0 +1,11 @@
+.qa/
+requirements.txt
+models/
+raw/
+clean/
+evaluation/
+*.sqlite*
+*.dpapi
+.env*
+.webdeps/
+.deps/

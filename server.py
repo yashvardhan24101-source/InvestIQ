@@ -14,19 +14,30 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from retrieval import search
-import onnxruntime as ort
-import numpy as np
-from tokenizers import Tokenizer
-
-from paper_engine import lifespan, router as paper_router
-app = FastAPI(title='InvestIQ', lifespan=lifespan)
-app.include_router(paper_router)
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost','testserver'])
+import os
+HOSTED = os.getenv('INVESTIQ_PREVIEW') == '1'
+if HOSTED:
+    app = FastAPI(title='InvestIQ preview', docs_url=None, redoc_url=None)
+    @app.get('/api/account')
+    def guest():
+        return None
+    def search(q,source,limit):
+        return []
+else:
+    from retrieval import search
+    import onnxruntime as ort
+    import numpy as np
+    from tokenizers import Tokenizer
+    
+    from paper_engine import lifespan, router as paper_router
+    app = FastAPI(title='InvestIQ', lifespan=lifespan)
+    app.include_router(paper_router)
+    app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost','testserver'])
 inference = Lock()
 
 def connection():
-    db = sqlite3.connect((ROOT/'investiq.sqlite').as_uri()+'?mode=ro',uri=True)
+    path = ROOT/'api/market.db3' if HOSTED else ROOT/'investiq.sqlite'
+    db = sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
     db.row_factory=sqlite3.Row
     db.execute('BEGIN')
     return closing(db)
@@ -50,6 +61,9 @@ def dashboard():
            AND b.day=(SELECT min(day) FROM dates) AND b.day<a.day ORDER BY pct DESC""")
         fees = db.execute("""SELECT e.* FROM expenses e WHERE day=(
             SELECT max(day) FROM expenses) ORDER BY fund,plan""")
+        if HOSTED:
+            return dict(funds=items, stocks=[dict(r) for r in stocks], fees=[dict(r) for r in fees],
+                        refresh=db.execute('SELECT refresh FROM metadata').fetchone()[0],errors=[],chunks=0,preview=True)
         status = json.loads((ROOT/'status.json').read_text())
         return dict(funds=items, stocks=[dict(r) for r in stocks],fees=[dict(r) for r in fees],
                     refresh=status['utc'],errors=list(status['errors']),chunks=status['chunks'])
@@ -135,7 +149,7 @@ def select_excerpt(question,hits):
     def score(pair):
         return len(terms.intersection(re.findall(r'\w+',pair[1].lower()))) - pair[0]*0.75
     choices=sorted(sentences,key=score,reverse=True)[:4]
-    if len(choices)==1:
+    if HOSTED or len(choices)==1:
         return choices[0][1],choices[0][0],False
     options='\n'.join(f'{n+1}. {s}' for n,(_,s) in enumerate(choices))
     prompt = ('<|im_start|>system\nSelect the sentence answering the question. Return only its number.'
@@ -175,10 +189,12 @@ def definition(q):
         if hit:
             return dict(used=False,label="SIP explained",hits=[dict(hit)],
                         text="A systematic investment plan (SIP) invests a set amount in a mutual fund on a schedule. For example, ₹500 every month adds up to ₹6,000 of contributions in a year.")
+        if HOSTED:
+            return dict(used=False,label='SIP explained',hits=[],text='A systematic investment plan invests a fixed amount in a mutual fund at regular intervals. At ₹500 per month you contribute ₹6,000 in one year.')
         return None
     else:
         return None
-    return dict(used=False,label="Worked example",text=text,hits=[
+    return dict(used=False,label="Worked example" ,text=text,hits=[
         dict(title="AMFI",locator=topic,text="Read the definition in AMFI’s investor knowledge centre.",
              url="https://www.amfiindia.com/investor/knowledge-center-info?zoneName="+zone)])
 
@@ -233,8 +249,7 @@ def chat(turn:Turn):
         return converse(db,turn,lambda values:sip(Scenario(**values))[-1],
                         lambda q:ask(Question(question=q)),rank)
 
-from accounts import router as accounts_router
-from oauth_signin import router as oauth_router
+
 from timeline import Replay,replay
 
 @app.post('/api/replay')
@@ -257,25 +272,28 @@ def linked_source(request:Question):
         raise HTTPException(422,'This link is outside the local index. Paste the article, post or video transcript below.')
     return reference(match[0])
 
-app.include_router(accounts_router)
-app.include_router(oauth_router)
-from paper_market import snapshot, paise, IST
-from datetime import datetime
+if not HOSTED:
+    from accounts import router as accounts_router
+    from oauth_signin import router as oauth_router
+    app.include_router(accounts_router)
+    app.include_router(oauth_router)
+    from paper_market import snapshot, paise, IST
+    from datetime import datetime
 
-@app.get('/api/paper/quote/{symbol}')
-def paper_quote(symbol: str):
-    with connection() as db:
-        instruments = {s:'NSE_EQ|'+isin for s,isin in db.execute('SELECT symbol,isin FROM nifty50') if isin}
-        if symbol not in instruments:
-            raise HTTPException(404, 'Unknown NSE stock')
-        rows = db.execute("""SELECT day,open,high,low,close FROM prices
-            WHERE exchange='NSE' AND series='EQ' AND symbol=? ORDER BY day DESC LIMIT 60""",(symbol,))
-        daily = [[int(datetime.fromisoformat(day).replace(tzinfo=IST).timestamp()),
-                  *map(paise,ohlc)] for day,*ohlc in rows if all(ohlc)]
-    return snapshot(symbol, instruments, daily[::-1])
+    @app.get('/api/paper/quote/{symbol}')
+    def paper_quote(symbol: str):
+        with connection() as db:
+            instruments = {s:'NSE_EQ|'+isin for s,isin in db.execute('SELECT symbol,isin FROM nifty50') if isin}
+            if symbol not in instruments:
+                raise HTTPException(404, 'Unknown NSE stock')
+            rows = db.execute("""SELECT day,open,high,low,close FROM prices
+                WHERE exchange='NSE' AND series='EQ' AND symbol=? ORDER BY day DESC LIMIT 60""",(symbol,))
+            daily = [[int(datetime.fromisoformat(day).replace(tzinfo=IST).timestamp()),
+                      *map(paise,ohlc)] for day,*ohlc in rows if all(ohlc)]
+        return snapshot(symbol, instruments, daily[::-1])
 
 
-app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
+    app.mount('/',StaticFiles(directory=ROOT/'web',html=True),name='web')
 
 if __name__=='__main__':
     import uvicorn
