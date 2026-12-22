@@ -1,5 +1,5 @@
 .qa/
-requirements.txt
+/requirements.txt
 models/
 raw/
 clean/
