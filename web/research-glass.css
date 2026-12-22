@@ -1,0 +1,162 @@
+/* Research workspace. Keep both reading surfaces and the full-screen plot light. */
+body:is([data-view=chat],[data-view=analyze],[data-view=claim],[data-view=compare],[data-view=xray]) #page {
+ --research-glow:radial-gradient(ellipse 73% 270px at 88% -56px,#bbdb6db5,transparent 78%),
+    linear-gradient(149deg,#414c31ed,#1b2118e8 50%,#0e100ef7);
+ --research-mist:linear-gradient(155deg,#f8fbfff5 3%,#e4edf9e6 56%,#91a4c6b3),url('/ridge.png') center 88%/cover;
+ --research-amber:linear-gradient(147deg,#f8f4e9f5,#ecd5b5e3 54%,#c29864bd),url(/ridge.png) center 83%/cover;
+ --research-line:#ffffff2b;
+ & :where(.card:not(.chartcard)) h2 {font-size:clamp(21px,1.84vw,29px);line-height:1.14;letter-spacing:-.05em}
+ & :where(.card:not(.chartcard)) h2+.sub {margin-top:9px;line-height:1.55}
+ & :is(#summary,#warningList,.card:has(>#findings),.talk) {
+   border:1px solid #ffffff3b;
+   background:var(--research-glow);
+   color:#fff;
+   --line:var(--research-line);
+   --muted:#daddd3;
+   box-shadow:inset 0 1px #ffffff24,0 14px 36px #16190c24;
+   & h2:first-child:before {background:#dbf594;box-shadow:0 0 0 4px #d6f78a1f}
+   & :is(.sub,.muted,small){color:#dfe3d7}
+   & a:not(.outline){color:#e0f3ab}
+   & :is(.choices a,.choices button,.outline,#chips button){
+     color:white;
+     background:#ffffff11;
+     border:1px solid #ffffff42;
+     &:hover:not(:disabled){background:#ffffff2b;border-color:#ffffff8c}
+   }
+   & .primary:not(.askbox button){
+     background:#e1f6ac;color:#13190b;border-color:transparent;
+     &:hover{background:white;color:#13190b}
+   }
+   & :focus-visible{outline-color:#ddf6a1}
+ }
+ & :is(#summary,#warningList,.card:has(>#findings)) {
+   padding:clamp(22px,2.35vw,34px);
+   & p{line-height:1.55}
+   & article{border-top:1px solid var(--research-line);padding:17px 0 5px;margin-top:16px}
+   & blockquote{border-color:#d2ed90;color:#eef1e8}
+ }
+ & :is(#summary:not(:has(.value)),#warningList:not(:has(.entry)),.card:has(>#findings>.sub))::after{
+   content:"";display:block;height:clamp(62px,7vw,120px);margin-top:24px;
+   background:repeating-linear-gradient(110deg,#dbf99d 0 2px,transparent 2px 6px);
+   mask-image:linear-gradient(185deg,#000 10%,transparent 97%);
+   clip-path:polygon(0 72%,18% 42%,30% 54%,52% 20%,65% 37%,78% 31%,100% 0,100% 100%,0 100%);
+ }
+ & .talk{
+   & .sectiontitle{margin-bottom:12px}
+   & #messages{scrollbar-color:#ffffff47 transparent;scrollbar-width:thin}
+   & #messages .welcome{padding:7px 0 4px}
+   & .welcome>svg{color:#dbf99d;stroke-width:1.5;width:31px;height:31px}
+   & .welcome h2{font-size:clamp(24px,2.3vw,37px);text-wrap:balance;letter-spacing:-.056em}
+   & .bubble{background:#e8f2ce;color:#252a1f}
+   & .askbox{background:#fffe;box-shadow:0 1px 5px #0002;border-radius:17px}
+   & .askbox button{background:#161715;color:white}
+   & .askbox button:hover{background:#38422c}
+   & .askbox textarea{color:#1a1d13}
+   & .askbox:focus-within{outline-color:#d4ee95}
+ }
+ & .talk+aside{
+   background:var(--research-mist);border:1px solid #ffffffaa;
+   & .muted{color:#434952;margin:12px 0}
+   & .choices :is(button,a){background:#ffffffde;color:#262b31;border-color:#fff}
+   & .choices :is(button,a):hover:not(:disabled){background:white;box-shadow:0 2px 8px #282e3512}
+   & #saveChat:disabled{opacity:1;color:#5d6471;background:#ffffff80}
+ }
+ & #drop{
+   border:1px solid #9baabc54;background:var(--research-mist);color:#252a34;
+   padding:clamp(27px,3.55vw,56px) 14px;border-radius:17px;font-size:16px;font-weight:500;
+   & input{background:#fffd;backdrop-filter:blur(14px);padding:7px 9px;font-size:13px;border-radius:24px;border-color:#fff;cursor:pointer}
+   & input::file-selector-button{background:#1c1f23;color:white}
+   &:hover{border-color:#758298}
+ }
+ & :is(#review,#run){margin-top:13px}
+ & #warning{margin-top:18px}
+ & #warningList{
+   & .entry{padding-block:16px}
+   & mark{color:#2a1904;background:#f4cf97;padding:2px 5px;border-radius:5px;box-decoration-break:clone}
+   & .entry p{margin:8px 0 0;color:#e3e7de}
+ }
+ & #summary{
+   & .value{font-weight:500;font-size:clamp(28px,3.1vw,50px);letter-spacing:-.05em;margin:17px 0}
+   & progress{accent-color:#daf695;display:block;height:10px;margin:15px 0}
+   & .primary{margin:13px 0 3px}
+ }
+ & #result progress{accent-color:#76864b}
+ & #findStock{border-radius:28px}
+ & #matched:not(:empty){padding:clamp(12px,1.7vw,24px);border-radius:16px;background:linear-gradient(140deg,#edf2e3df,#ffffffcf);border:1px solid #d5dec9}
+}
+body[data-view=compare] #page .two > div {
+ border-radius:17px;background:var(--research-mist);padding:10px 18px 17px;
+ & label{font-weight:500;font-size:17px;letter-spacing:-.03em}
+ & :is(select,textarea){background:#ffffffdb;border-color:#ffffffcc;font-size:14px;line-height:1.55}
+ & textarea{backdrop-filter:blur(14px)}
+ &:last-child{background:var(--research-amber);color:#352413}
+ &:last-child :is(select,textarea){color:#171715;background:#fffffff0}
+}
+@media(max-width:560px){
+ body[data-view=compare] #page .two>div{padding:5px 12px 12px}
+ body[data-view=compare] #page .two>div :is(textarea,select){font-size:16px}
+ body[data-view=chat] #page .talk{padding:16px}
+ body[data-view=chat] #page .talk .askbox textarea{min-height:44px}
+ body[data-view=xray] #page #basis{max-width:100%}
+ body[data-view=xray] #page .card>.row{flex-wrap:wrap}
+}
+@media (pointer:coarse) {
+ body:is([data-view=chat],[data-view=analyze],[data-view=compare],[data-view=claim],[data-view=xray]) #page {
+  & :is(.choices button,.choices a,.outline,.primary,.askbox button){min-height:44px}
+  & .askbox button{min-width:44px}
+  & :is(textarea,select,input:not([type=file])){font-size:16px}
+  & .talk .sectiontitle{flex-wrap:wrap;gap:8px}
+ }
+}
+/* Keep the welcome mark and all starter prompts visible before a conversation. */
+body[data-view=chat] #page .talk #messages:has(.welcome){flex:none;height:auto;max-height:none}
+
+
+/* Keep the working surface legible when the ridge passes behind it. */
+body:is([data-view=chat],[data-view=claim],[data-view=analyze],[data-view=xray]) #page {
+ & :is(.talk,#summary,#warningList,.card:has(>#findings)) {
+   backdrop-filter:blur(25px) saturate(120%);
+   & .choices :is(a,button):not(.primary){background-color:#ffffff12;color:white;border-color:#ffffff42}
+   & .choices :is(a,button):not(.primary):hover{background-color:#ffffff29}
+ }
+ & .talk .askbox {background:#ffffffef;border:1px solid white}
+ & .talk .askbox textarea{background:none}
+ & .talk #messages .welcome #chips button{line-height:1.4;text-align:left;text-wrap:pretty}
+ & #drop input {box-shadow:0 5px 20px #21324619}
+ & :is(#claim,#drafts textarea){border:1px solid #d8deda;background:#f9faf8c9;border-radius:14px;line-height:1.55}
+ & #runClaim{background:#151713;color:white}
+ & #runClaim:hover{background:#39432b}
+ & #result .two>.card:first-child{background:var(--research-mist)}
+ & #result .two>.card:nth-child(2){background:var(--research-amber)}
+ & #result .two>.card{border-color:#ffffff94;--muted:#40444a;--line:#332b211f}
+ & #result .two .entry{background:#ffffff63;border-radius:10px;border:0;margin-top:5px;padding:9px 12px}
+ & #result progress{accent-color:#4e6523;width:100%}
+}
+body:is([data-view=funds],[data-view=saved]) #page {
+ & .catalog>p:first-child{background:radial-gradient(ellipse 36% 180% at 85% -28%,#bcdf7199,transparent),linear-gradient(117deg,#12190fed,#38422be8),url('/ridge.png') right 80%/cover;line-height:1.55}
+ & #funds .entry{border-color:#33392418;gap:10px}
+ & #funds .entry strong{font-variant-numeric:tabular-nums}
+ & #funds .iconbtn{border-radius:50%}
+ & #funds .entry:focus-within{background:#eef1e781}
+ & .catalog:has(.emptyPanel){background:linear-gradient(#ffffffbe,#d0dff2a3),url('/ridge.png') center bottom/cover}
+ & #funds .emptyPanel{margin:clamp(20px,4vw,64px) auto;width:min(100%,490px);padding:clamp(32px,5vw,72px) 14px;border-radius:20px;background:#ffffffc4;border:1px solid #ffffffe6;box-shadow:0 18px 48px #121b3021;backdrop-filter:blur(23px)}
+ & #funds .emptyPanel>span{background:linear-gradient(155deg,#758650,#181c13 82%);color:#e5fca7;box-shadow:0 6px 18px #202a1824}
+}
+body[data-view=money] #page .assistant{
+ background:radial-gradient(ellipse at 6% 128%,#d1e3ac,transparent 68%),#ffffffeb;
+ & .askbox{border:1px solid #dee4d8;box-shadow:0 4px 18px #1d34120a}
+}
+@media(pointer:coarse){
+ body:is([data-view=money],[data-view=chat]) #page .chartcard .seg button{min-height:38px;min-width:39px}
+ body:is([data-view=money],[data-view=chat]) #page .chartButtons .iconbtn{min-width:36px;min-height:36px}
+ body:is([data-view=funds],[data-view=saved]) #page #fundSort{font-size:16px;min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-view=xray] #result .card,body[data-view=compare] #matched:not(:empty),body[data-view=claim] #warningList .entry,body[data-view=analyze] #findings article{
+  animation:research-result .48s cubic-bezier(.22,.76,.27,1) backwards
+ }
+ body[data-view=xray] #result .two>.card+ .card{animation-delay:.07s}
+ @keyframes research-result{from{opacity:.45;translate:0 9px}}
+}
+
+

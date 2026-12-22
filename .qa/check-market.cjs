@@ -1,0 +1,30 @@
+const {chromium}=require('playwright')
+;(async()=>{
+const b=await chromium.launch({channel:'chrome'})
+try{
+for(const width of [375,920,1366]) {
+ const p=await b.newPage({viewport:{width,height:850},isMobile:width!==1366,hasTouch:width!==1366,reducedMotion:'reduce'})
+ p.setDefaultTimeout(4200)
+ await p.goto('http://127.0.0.1:8765/#overview')
+ await p.locator('a.launch').first().click()
+ await p.waitForSelector('#movers tbody tr')
+ if(!(await p.locator('link[href*=market-section]').count()))await p.addStyleTag({path:'web/market-section.css'})
+ await p.locator('#movers .seg button').last().click()
+ await p.locator('#movers .seg button').first().click()
+ await p.locator('#watch .iconbtn').first().click()
+ await p.locator('#watch .iconbtn.active').first().click()
+ await p.locator('#movers').scrollIntoViewIfNeeded()
+ const target=p.locator('#movers')
+ const bbox=await target.boundingBox()
+ await target.evaluate(e=>e.scrollIntoView({block:'start'}))
+ await p.screenshot({path:'.qa/market'+width+'.jpg'})
+ for(const tab of await p.locator('#fundCategories button').all())await tab.click()
+ await p.locator('#fundCategories button').first().click()
+ await p.locator('#discover').screenshot({path:'.qa/discover'+width+'.jpg'})
+ console.log(width,await p.evaluate(()=>[document.body.scrollWidth-innerWidth,...Array.from(document.querySelectorAll('#movers,#watch,#discover')).map(e=>[e.clientWidth,e.scrollWidth])]))
+ await p.locator('#discoverRows .company').first().click()
+ await p.waitForURL('**/#money')
+ await p.close()
+}
+}finally{await b.close()}
+})()

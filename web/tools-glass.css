@@ -1,0 +1,165 @@
+/* Scenario tools. Keep editable amounts on bright glass and results on olive. */
+body:is([data-view=explore],[data-view=decisions],[data-view=history],[data-view=practice],[data-view=tools],[data-view=costs],[data-view=trading]) #page {
+ --glow:radial-gradient(ellipse 260px 170px at 96% 0%,#b6d45c55,transparent 90%),linear-gradient(147deg,#444f30,#20261a 225px,#11140e 450px);
+ --wash:linear-gradient(120deg,#e8edddbb,#f3f5f0b0);
+ --kiwi:#d8f69b;
+ & h2{font-size:clamp(22px,2.05vw,32px);letter-spacing:-.052em;line-height:1.15;text-wrap:balance}
+ & h2+.sub{margin-top:9px;line-height:1.5}
+ & :is(.two>*,.entry>*,form){min-width:0}
+ & label{font-weight:500;font-size:13px;color:#393933}
+ & :is(input:not([type=range]),select,textarea){background:#ffffffeb;border:1px solid #d9ddd4;font-weight:400;color:#151713;border-radius:12px;min-height:44px}
+ & :is(input:not([type=range]),select,textarea):hover{border-color:#b6c39e}
+ & input[type=range]{padding:0;min-height:30px;cursor:pointer}
+ & :is(#parameters>div,fieldset){border:none;background:var(--wash);padding:1px 14px;border-radius:15px}
+ & #parameters>div:nth-of-type(2){background:linear-gradient(125deg,#e5ebf5e8,#f4f6fcbb)}
+ & #parameters{gap:0 12px}
+ & #parameters>div:has(input[type=range]){margin-block:3px 7px}
+ & #parameters label:has(input[type=range]){font-size:14px;margin-bottom:4px}
+ & #parameters>label{margin-block:9px 4px;display:flex;flex-direction:column;justify-content:flex-end}
+ & #parameters>div:not(:has(input[type=range])){margin-top:18px}
+ & #replay fieldset button{color:#843a1b;margin:0 0 8px auto;display:block;font-size:13px;font-weight:500}
+ & #plus{color:#424d2b;border:1px dashed #bec3b5;padding:9px 14px;font-weight:500;border-radius:24px}
+ & :is(#replay .choices button,form button.primary:not(#paperSubmit)){color:white;background:#161714;min-height:44px;border:0;padding-inline:20px;font-size:14px}
+ & :is(#replay .choices button,form button.primary:not(#paperSubmit)):hover{background:#374321}
+ & :is(#numbers,#replayed,#costResult,.output,#paperStats){
+  background:var(--glow);color:#fff;--muted:#dce0d6;--line:#ffffff25;
+  box-shadow:0 12px 30px #19270e19,inset 0 1px #ffffff35;
+  border:1px solid #ffffff27;border-radius:20px;overflow-wrap:anywhere;
+  & .sub,& small{color:var(--muted)}
+  & .entry{font-size:13px;line-height:1.4;gap:10px;color:#e4e6df;border-color:var(--line)}
+  & .entry strong{font-size:15px;font-weight:500;color:#fff;letter-spacing:-.025em;max-width:60%}
+  & h3{font-size:18px;font-weight:500;margin:24px 0 8px;letter-spacing:-.035em}
+  & :is(.outline,.choices button,.choices a){color:white;background:#ffffff13;border-color:#ffffff38}
+  & :is(.outline,.choices button,.choices a):hover{background:#ffffff27}
+  & .choices{margin-top:20px}
+  & .guestNote{background:#ffffff13;color:white}
+  & .guestNote button{color:var(--kiwi)}
+  & progress{display:block;height:6px;appearance:none;overflow:hidden;border:0;border-radius:14px;background:#ffffff2d;margin:12px 0 5px}
+  & progress::-webkit-progress-bar{background:transparent}
+  & progress::-webkit-progress-value{background:var(--kiwi);border-radius:12px}
+  & progress::-moz-progress-bar{background:var(--kiwi)}
+  & progress+div strong,& h3+div strong,& .trend+div strong,& .sub+div strong{color:var(--kiwi);font-size:19px}
+ }
+ & #replayed .trend{color:var(--kiwi);background:repeating-linear-gradient(transparent 0 24%,#ffffff17 24% 25%),linear-gradient(#ffffff12,#ffffff04);border:1px solid #ffffff20;border-radius:15px;padding:12px}
+ & #replayed .sub:not(h2+.sub){margin-top:15px}
+ & :is(#feesOut,#sipOut){padding:clamp(16px,1.8vw,26px);margin-top:20px}
+ & .output strong{font-size:clamp(26px,2.6vw,40px);letter-spacing:-.055em;color:var(--kiwi);line-height:1.12;margin:10px 0 16px}
+ & .output small,& .output details{margin-top:16px}
+ & .output a{color:var(--kiwi);text-decoration:underline;text-underline-offset:3px}
+ & .output tr:hover td{background:#ffffff12}
+ & .output td,& .output th{border-color:var(--line);padding-inline:2px}
+ & .output summary{font-weight:500}
+ & .output details .row{padding-top:8px;font-size:13px}
+ & #feesOut{background:radial-gradient(ellipse at top right,#81879455,transparent 67%),linear-gradient(130deg,#394763,#141c2b);--kiwi:#d6e6ff}
+ & :is(#sip,#fees){display:flex;flex-direction:column;align-items:stretch}
+ & :is(#sip,#fees) button{align-self:start;margin-top:10px}
+ & :is(#sip,#fees)>label{margin:16px 0 0}
+ & #fees button{margin-top:22px}
+ & #paperStats{background:linear-gradient(100deg,#12160ff7,#1d2517ea 44%,#43502dbd),url('/ridge.png') center 79%/cover;padding-block:clamp(22px,2.6vw,42px);color:#f2f3ed}
+ & #paperStats strong{font-size:clamp(20px,2.15vw,33px);font-weight:500;letter-spacing:-.055em;line-height:1.24;margin-top:8px}
+ & #paperStats .profit{color:var(--kiwi)}
+ & #paperStats .loss{color:#ffd2a7}
+ & #paperPrice{font:500 clamp(34px,3.5vw,54px)/1.1 Arial,sans-serif;letter-spacing:-.06em}
+ & #barReadout,& #paperMax{background:var(--wash);color:#2d371d;font-weight:500}
+ & #paperTicket .paperSides button[aria-pressed=true]{background:#29341b;color:var(--kiwi)}
+ & #paperTicket .paperSides button:last-child[aria-pressed=true]{background:#69301c;color:#ffdbba}
+ & #paperTicket .paperSides button{font-size:15px;font-weight:500}
+ & .paper>.paperBar:first-child{
+  background:#ffffffdf;backdrop-filter:blur(18px);border:1px solid #ffffffcd;
+  border-radius:18px;padding:6px 7px 6px clamp(12px,1.5vw,24px);gap:6px
+ }
+ & #refreshPaper{background:#171c12;color:white;border-color:transparent;min-height:44px}
+ & #refreshPaper:hover{background:#354320}
+ & #paperTicket .paperSides{background:#ebeee8}
+ & #paperTicket .paperSides button[aria-pressed=true]{color:#f4ffde;background:#36451d}
+ & #paperTicket .paperSides button:last-child[aria-pressed=true]{color:#fff3ee;background:#8c3725}
+ & :is(#paperMax,#useLimit,[data-stop],[data-cancel],#plus,#replay fieldset button){min-height:44px}
+ & #paperService{background:linear-gradient(105deg,#f2f5fcf7,#e4ebf7eb),url('/ridge.png') center 76%/cover;backdrop-filter:blur(16px)}
+ & #paperService small{color:#495162}
+ & #paperService #connectBroker{color:white;background:#1c2430;border:none}
+ & #paperService #connectBroker:hover{background:#35465e}
+ & .paperList h2{font-size:22px}
+ & .paperQuote+div{font-size:12px}
+}
+@media(min-width:801px){
+ body[data-view=tools] #page>.card.full>.two{gap:clamp(22px,3vw,52px)}
+ body[data-view=tools] #fees{border-left:1px solid #dedfdc;padding-left:clamp(22px,3vw,52px)}
+}
+@media(max-width:800px){
+ body[data-view=tools] #page>.card.full>.two{grid-template-columns:1fr;gap:30px}
+ body[data-view=tools] #fees{border-top:1px solid #dedfdc;padding-top:24px}
+ body[data-view=trading] #page #paperStats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+ body[data-view=trading] #page #paperStats>div:nth-child(3){border-left:0}
+ body[data-view=trading] #page #paperStats strong{font-size:clamp(17px,4.9vw,24px);margin-top:4px}
+}
+@media(max-width:560px){
+ body[data-view=explore] #page #parameters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-view=explore] #page #parameters>div{grid-column:1/-1}
+ body[data-view=tools] #page #feesOut{padding-inline:12px}
+ body[data-view=tools] #feesOut table{font-size:12px}
+ body[data-view=tools] #feesOut th{font-size:10px;letter-spacing:0}
+ body[data-view=decisions] #parameters{row-gap:8px}
+}
+
+/* Carry each plan's accent from the sliders to the comparison summary. */
+body:is([data-view=explore],[data-view=decisions],[data-view=practice],[data-view=history],[data-view=costs],[data-view=tools],[data-view=trading]) #page{
+ --glow:radial-gradient(ellipse 88% 295px at 96% -48px,#b9d46584,transparent 80%),radial-gradient(ellipse 95% 360px at 0 210px,#76874a42,transparent 80%),linear-gradient(150deg,#37432c,#20251a 225px,#10130e 460px);
+ & :is(#numbers,#costResult,#replayed,.output,#paperStats){font-variant-numeric:tabular-nums;box-shadow:0 14px 32px #10180f1c,inset 0 1px #ffffff44}
+ & :is(#numbers,#replayed,#costResult) .entry strong{flex-shrink:0;text-align:right}
+ & :is(#numbers,#replayed,#costResult) .entry span{min-width:0}
+ & #parameters>div:first-of-type input{accent-color:#526330}
+ & #parameters>div:nth-of-type(2) input{accent-color:#586c98}
+ & #numbers h3{color:var(--kiwi)}
+ & #numbers h3:nth-of-type(2),& #numbers progress:nth-of-type(2){--kiwi:#c4d9ff}
+ & #numbers .entry:last-child,& #numbers .entry:has(+.choices){background:#ffffff12;border:1px solid #ffffff21;padding:12px;border-radius:13px;margin-top:12px}
+ & #numbers progress{width:100%}
+ & #replayed .entry strong,& #replayed .sub+.entry strong{font-size:15px;color:white}
+ & #replayed .trend+.entry strong{font-size:19px;color:var(--kiwi)}
+ & #replayed .entry{padding-block:10px}
+ & #replayed h3{padding:10px 14px;border:1px solid #ffffff26;border-radius:12px;background:linear-gradient(110deg,#8eafe33b,#6a8fd714);color:#d4e4ff}
+ & #replayed h3:nth-of-type(2){background:linear-gradient(110deg,#b3d27338,#8ba55315);color:var(--kiwi)}
+ & #costResult{background:radial-gradient(ellipse at 100% 0,#caac794f,transparent 60%),linear-gradient(145deg,#53442d,#221d18 390px);--kiwi:#ffe0ab;--muted:#eee6dc}
+ & #paperStats{background:radial-gradient(ellipse 52% 170% at 95% 0,#bfdb7147,transparent),linear-gradient(108deg,#12160ff7,#1d2517ea 44%,#384324cf),url('/ridge.png') center 79%/cover}
+ & #paperStats>div{padding-block:4px}
+ & #paperStats .profit{color:#e0ffad}
+ & #paperTicket{background:linear-gradient(145deg,#fcfff8f7,#eef2e7ed);border-color:#ffffffe6}
+ & #paperService{border-color:#fff}
+ & #paperService #connectBroker{min-height:44px}
+ & :is(#costResult,#numbers,#replayed) :is(.outline,.choices a,.choices button){min-height:42px;align-content:center}
+ & :is(input,select,textarea){scroll-margin-block:100px}
+}
+@media(min-width:801px){
+ body:is([data-view=history],[data-view=practice]) #page{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ body[data-view=tools] #page #sip{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;grid-auto-rows:max-content;
+  &>.two{display:contents}
+  &> :is(h2,.sub,button,.output){grid-column:1/-1}
+  & label{display:flex;flex-direction:column;justify-content:flex-end;margin:16px 0 0}
+  & button{justify-self:start;margin-top:22px}
+ }
+}
+@media(min-width:801px) and (min-height:820px){
+ body:is([data-view=history],[data-view=practice]) #page>.card:has(#replay):not(:has(fieldset+fieldset)){position:sticky;align-self:start;top:calc(var(--bar) + 12px)}
+}
+@media(max-width:800px){
+ body:is([data-view=explore],[data-view=decisions],[data-view=history],[data-view=practice],[data-view=costs],[data-view=trading],[data-view=tools]) #page :is(input,select,textarea){font-size:16px}
+ body[data-view=decisions] #page #parameters{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+ body[data-view=decisions] #page #parameters>div{padding:0 9px;display:grid;grid-template-rows:subgrid;grid-row:span 4}
+ body[data-view=decisions] #page #parameters>div label{display:flex;flex-direction:column;justify-content:flex-end}
+ body[data-view=explore] #page #parameters>label:last-child{grid-column:1/-1}
+}
+@media(min-width:375px) and (max-width:800px){
+ body:is([data-view=history],[data-view=practice]) #page #replay>.two,
+ body[data-view=tools] #page #sip>.two,
+ body[data-view=costs] #page #costForm>.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:end}
+ body:is([data-view=history],[data-view=practice]) #page #replay input[type=date]{min-width:0;padding-inline:6px}
+}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){
+  @keyframes toolDetailIn{from{opacity:.4;translate:0 12px}}
+  body:is([data-view=history],[data-view=practice],[data-view=tools]) #page :is(#replayed h3,#feesOut,#sipOut){
+   animation:toolDetailIn ease-out both;animation-timeline:view();animation-range:entry 0% entry 65%
+  }
+ }
+}
+

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>if(location.hash==='#toolkit')history.scrollRestoration='manual'</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/brand.svg"><title>InvestIQ · Investment dashboard</title>
+<link rel="stylesheet" href="/interface.css?v=9">
+<link rel="stylesheet" href="/signin.css?v=9">
+<link rel="stylesheet" href="/trading.css?v=9"><link rel="stylesheet" href="/entrance.css?v=3"><link rel="preload" href="/ridge.png" as="image"><link rel="stylesheet" href="/interior.css?v=18"><link rel="stylesheet" href="/research-fixes.css?v=1"><link rel="stylesheet" href="/toolkit.css?v=2"><link rel="stylesheet" href="/market-section.css?v=30">
+<link rel="stylesheet" href="/lower.css?v=1">
+<link rel="stylesheet" href="/dashboard.css?v=30"><link rel="stylesheet" href="/workspace-glass.css?v=32">
+<link rel="stylesheet" href="/research-glass.css?v=32"><link rel="stylesheet" href="/tools-glass.css?v=32"><link rel="stylesheet" href="/activity-glass.css?v=32"></head>
+<body>
+<script>if(!location.hash||location.hash==='#overview')document.body.classList.add('landing')</script>
+<a class="skip" href="#content" onclick="event.preventDefault();document.getElementById('content').focus()">Skip to content</a>
+<header class="shell">
+ <aside id="rail"><a href="#overview" class="brand" aria-label="InvestIQ home"><b aria-hidden="true">↗</b>investiq</a>
+  <button id="railSearch" aria-label="Search funds and tools"><i data-icon="search"></i>Search <kbd>Ctrl K</kbd></button>
+  <nav aria-label="Workspace">
+   <small>Workspace</small>
+   <a href="#dashboard"><i data-icon="grid"></i>Overview</a>
+   <a href="#money"><i data-icon="wallet"></i>My money</a>
+   <a href="#funds"><i data-icon="layers"></i>Fund explorer</a>
+   <a href="#saved"><i data-icon="star"></i>Watchlist</a>
+   <a href="#trading"><i data-icon="trade"></i>Trading simulator</a>
+   <a href="#activity"><i data-icon="calendar"></i>Activity</a>
+   <small>Research &amp; tools</small>
+   <a href="#chat"><i data-icon="spark"></i>Ask AI</a>
+   <a href="#xray"><i data-icon="pie"></i>Portfolio X-Ray</a>
+   <a href="#analyze"><i data-icon="file"></i>Analyze a file</a>
+   <a href="#tools"><i data-icon="calc"></i>Calculators</a>
+   <a href="#explore"><i data-icon="compass"></i>Explore</a>
+  </nav>
+  <a class="study" href="#learn"><strong>Learn investing</strong><span>Take a quick quiz ↗</span><svg viewBox="0 0 170 48" preserveAspectRatio="none" aria-hidden="true" id="studyArt"></svg></a>
+ </aside>
+ <div class="bar"><div class="barBody">
+  <button id="menuToggle" aria-label="Open navigation" aria-expanded="false" data-icon="menu"></button>
+  <a href="#overview" class="brand" aria-label="InvestIQ home"><b aria-hidden="true">↗</b>investiq</a>
+  <button id="lookup" aria-label="Search funds and tools"><i data-icon="search"></i><span>Search funds and tools</span><kbd>Ctrl K</kbd></button>
+  <div id="trail"><i data-icon="grid"></i><a href="#dashboard">Dashboard</a><span id="trailLabel"></span></div>
+  <a id="aiShortcut" href="#chat"><i data-icon="spark"></i>Ask AI</a>
+  <button id="sources" title="Data sources" aria-label="Data sources" data-icon="data"></button>
+  <button id="inbox" aria-label="Alerts" title="Alerts"></button><button class="primary" id="account">Sign in</button>
+ </div></div>
+ <nav id="mobileNav" aria-label="Quick navigation">
+  <a href="#dashboard"><i data-icon="grid"></i>Home</a><a href="#funds"><i data-icon="layers"></i>Funds</a>
+  <a href="#chat"><i data-icon="spark"></i>Ask AI</a><a href="#trading"><i data-icon="trade"></i>Trade</a>
+  <a href="#explore"><i data-icon="compass"></i>Explore</a>
+ </nav>
+ <button id="veil" aria-label="Close navigation" hidden></button>
+</header>
+<main class="wrap" id="content" tabindex="-1">
+<div class="headline" hidden><div><span id="sectionName"></span><h1 id="title">Market overview</h1><p id="pageIntro"></p></div><div class="headActions"><span id="date"></span><a href="#trading" class="primary" id="practiceLink"><i data-icon="trade"></i>Paper trade</a></div></div>
+<div id="page" aria-live="polite">Loading financial data…</div>
+</main>
+<dialog id="modal"><div class="modalhead"><h2 id="modalTitle"></h2><button aria-label="Close" onclick="modal.close()" data-icon="close"></button></div><section id="dialogBody"></section></dialog>
+<script src="/vendor/tesseract.min.js"></script>
+<script src="/app.js?v=32"></script><script src="/studio.js?v=33"></script><script src="/account.js?v=36"></script>
+<script src="/trading.js?v=35"></script><script src="/voice.js?v=2"></script><script src="/toolkit.js?v=1"></script><script src="/lower.js?v=1"></script><script src="/dashboard.js?v=1"></script><script src="/journey.js?v=32"></script><script src="/resolve.js?v=33"></script><script src="/explore.js?v=18"></script><script src="/learn.js?v=33"></script><script src="/workspace.js?v=32"></script><script src="/entrance.js?v=13"></script></body></html>
+
+
+

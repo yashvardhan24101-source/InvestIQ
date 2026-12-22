@@ -1,0 +1,68 @@
+/* Shared ridge and glass surface behind the interior workspaces. */
+body:not(.landing,[data-view=overview]){
+ --paper:#f1f3f3;--gap:clamp(14px,1.5vw,25px);
+ isolation:isolate;background:linear-gradient(white,#fafbfb 220px,var(--paper) 680px) no-repeat,var(--paper);
+ &::before{content:'';position:absolute;z-index:-1;pointer-events:none;inset:110px 0 auto var(--rail);height:clamp(530px,76svh,820px);background:linear-gradient(#fafbfb 1%,#fff4 39%,transparent 65%,var(--paper)),url('/ridge.png') center bottom/100% 100% no-repeat;translate:0 var(--scene-drift,0px)}
+ & .bar{background:#ffffffdc;border-color:transparent;transition:background .36s,color .3s}
+ &.workspace-scrolled .bar{background:#151513f5;color:white}
+ &.workspace-scrolled .bar :is(.brand,#menuToggle,#lookup,#trail a,#trailLabel){color:white}
+ &.workspace-scrolled .bar :is(.brand b,#account){color:#151513;background:white}
+ &.workspace-scrolled :is(#lookup,#menuToggle):hover{background:#ffffff20}
+ & #content .headline{position:relative;justify-content:center;text-align:center;background:none;border:0;min-height:0;margin:0;padding:clamp(26px,3vw,52px) 0 24px}
+ & #sectionName{margin:0 0 11px;font-size:10px;letter-spacing:.13em;color:#625f57}
+ & .headline #title{font:500 clamp(42px,4.7vw,78px)/1.04 Arial;letter-spacing:-.072em;text-wrap:balance}
+ & #title span{color:#858481}
+ & #pageIntro{margin:10px auto 0;max-width:52ch;text-wrap:balance}
+ & #pageIntro:empty{display:none}
+ & .headActions{display:none}
+ & #subnav{margin:0 auto 24px;background:#e9ebe8bf;border:1px solid white;box-shadow:0 5px 18px #16190d08;backdrop-filter:blur(18px)}
+ & #page{margin-inline:clamp(0px,2vw,36px)}
+ & :where(.card):not(.expanded,.breadth,.hero){background:linear-gradient(145deg,#fffffff7,#ffffffce);border:1px solid #ffffffdb;box-shadow:0 12px 40px #24251710,0 1px 4px #201f190d;backdrop-filter:blur(23px);border-radius:20px}
+ & .chartcard:not(.expanded){padding:clamp(17px,2vw,35px)}
+ & .chartcard:not(.expanded) .value{font-size:clamp(36px,3.6vw,60px);letter-spacing:-.065em}
+ & .assistant{background:radial-gradient(ellipse at 0 100%,#e0eace,transparent 60%),#ffffffeb;border:1px solid white;box-shadow:0 8px 28px #20230e0c;color:var(--ink);backdrop-filter:blur(20px)}
+ & .assistant h2{letter-spacing:-.05em}
+ & .assistant-label{color:#45502c}
+ & .catalog{padding:clamp(14px,2vw,32px);overflow:hidden}
+ & .catalog>p:first-child{margin:calc(-1 * clamp(14px,2vw,32px)) calc(-1 * clamp(14px,2vw,32px)) 0;padding:24px clamp(16px,2vw,32px);background:radial-gradient(ellipse at 90% 0,#acbf7055,transparent 60%),linear-gradient(125deg,#171d12,#3b482c);color:#fafbf5;text-wrap:pretty}
+ & #fundCount{background:#e9efdd;color:#35422a;border-radius:24px;padding:7px 12px}
+ & #funds .entry{padding:15px 6px;transition:background .2s}
+ & #funds .entry:hover{background:#eef1e781}
+ & #funds .entry>*{min-width:0}
+ & #funds .emptyPanel{padding-block:clamp(52px,10vh,110px);background:radial-gradient(ellipse at bottom,#e3ead7aa,transparent 60%)}
+}
+@media(min-width:1280px){
+ body:is([data-view=funds],[data-view=saved]) #funds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+ #funds>:is(.empty,.emptyPanel){grid-column:1/-1}
+}
+@media(max-width:1100px){
+ body:not(.landing,[data-view=overview]) #page{margin-inline:0}
+}
+@media(max-width:680px){
+ body:not(.landing,[data-view=overview]){
+  &::before{inset-block-start:85px;background-size:cover,100% 100%}
+  & #content .headline{padding:23px 0 18px}
+  & .headline #title{font-size:clamp(32px,8.8vw,46px)}
+  & #subnav{margin-bottom:16px}
+  & #funds .entry{padding-inline:0}
+  & .bar{transition-duration:.2s}
+ }
+}
+/* A quiet glass rim keeps pale cards legible over the darker ridge. */
+body:not(.landing,[data-view=overview]){
+ & #page>.card:not(.expanded,.breadth){box-shadow:inset 0 1px 0 #ffffff42,0 10px 32px #251f170e,0 1px 3px #211e1711}
+ & #subnav a.selected{background:#0e0c0a;color:white;box-shadow:0 2px 5px #18140d22}
+ & #subnav a:focus-visible{outline-offset:-3px;outline-color:#928448}
+ & #sectionName{display:block;font-weight:500}
+ & #title span{color:#827971}
+ & #page :is(button,a,input,summary,select,textarea){scroll-margin-block:calc(var(--bar) + 18px) 95px}
+}
+
+@media(max-width:680px){
+ body:is([data-view=funds],[data-view=saved]) #funds .iconbtn{min-width:42px;min-height:42px}
+ body[data-view=money] #page .chartcard:not(.expanded){padding:13px}
+}
+body:not(.landing,[data-view=overview]) .catalog>p:first-child a{color:#dcf9aa}
+@media(prefers-reduced-motion:reduce){
+ body:not(.landing,[data-view=overview]) .bar{transition:none}
+}

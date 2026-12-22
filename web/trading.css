@@ -1,0 +1,157 @@
+.paper {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);
+  gap:16px;
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+}
+.paper>.paperBar,.paper>p,.paperStats {grid-column:1/-1}
+.paperBar,.paperList>div,.paperList>button {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+.paper>.paperBar {flex-wrap:wrap}
+.paper>.paperBar:first-child strong {color:var(--accent);font-size:16px}
+.paper>.paperBar:last-child {border-top:1px solid var(--line);padding-top:14px}
+.paperStats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  border-radius:15px;
+  background:linear-gradient(110deg,#0e0c0a,#201e18 72%,#42412d);
+  color:#e7e4de;
+  padding:21px 0;
+  font-size:13px;
+}
+.paperStats>div {padding:0 clamp(14px,2vw,28px)}
+.paperStats>div+div {border-left:1px solid #ffffff30}
+.paperStats strong {
+  display:block;
+  color:white;
+  font-size:clamp(17px,2vw,25px);
+  letter-spacing:-.025em;
+  margin-top:4px;
+  overflow-wrap:anywhere;
+}
+.paperStats b {font-weight:inherit}
+.paper .profit {color:var(--green)}
+.paper .loss {color:var(--negative)}
+.paperStats .profit {color:#e2e58d}
+.paperStats .loss {color:#f5bb88}
+
+/* Prices and chart */
+#paperStock {scroll-margin-top:80px;font-weight:650;text-overflow:ellipsis}
+.paperQuote {font:700 clamp(28px,3vw,36px)/1.12 "Segoe UI",system-ui,sans-serif;margin:18px 0 7px;letter-spacing:-.04em}
+#quoteStatus {display:flex;align-items:center;gap:7px;line-height:1.45}
+#quoteStatus::before {content:"";width:7px;height:7px;flex:none;background:#8c8c8c;border-radius:50%}
+#quoteStatus[data-live=true]::before {background:#919357}
+#candles {
+  container-type:inline-size;
+  border-top:1px solid var(--line);
+  padding-top:14px;
+  margin-top:18px;
+  color:var(--muted);
+}
+#candles svg {
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:610/236;
+  margin:16px 0;
+  cursor:crosshair;
+  overflow:visible;
+  touch-action:pan-y;
+}
+#candles text {fill:var(--muted);font:12px "Segoe UI",system-ui,sans-serif}
+#candles g:hover {filter:brightness(.7)}
+#barReadout {
+  font-size:13px;
+  font-weight:600;
+  color:var(--ink);
+  white-space:pre-wrap;
+  padding:10px 12px;
+  background:#f1f3f3;
+  border-radius:8px;
+  text-align:center;
+  text-wrap:balance;
+}
+@container (max-width:560px) {
+  #candles text {font-size:16px}
+  #candles text[x="529"] {font-size:15px;letter-spacing:-.03em}
+  #barReadout {font-size:12px;padding:8px 4px}
+}
+@container (max-width:390px) {
+  #candles text {font-size:21px}
+  #candles text[x="529"] {font-size:20px;letter-spacing:-.06em}
+  #candles svg {width:96%}
+  #candles .paperBar {flex-wrap:wrap;font-size:12px;gap:4px}
+}
+
+/* Order entry */
+.paperSides {display:grid;grid-template-columns:1fr 1fr;background:var(--hover);border-radius:10px;padding:4px}
+.paperSides button {border-radius:8px;min-height:42px}
+.paperSides button[aria-pressed=true] {background:white;color:var(--accent);box-shadow:0 2px 6px #1232;font-weight:700}
+.paperSides button:last-child[aria-pressed=true] {color:var(--negative)}
+#paperTicket {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:13px}
+#paperTicket label {color:var(--ink);font-size:14px;font-weight:600}
+.paper input,.paper select {min-height:44px}
+#paperMax {color:var(--accent);background:var(--hover);font-size:13px}
+#paperQty {margin-top:-7px}
+#paperHint {line-height:1.5}
+#paperTicket .paperBar:has(#paperTotal) {padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+#paperTotal {font-size:18px}
+#paperSubmit {width:100%;min-height:46px;font-size:16px}
+#paperTicket:has(.paperSides button:last-child[aria-pressed=true]) #paperSubmit {background:var(--negative)}
+#paperSubmit:disabled {opacity:1;background:#e7e7e7!important;color:#5c5c5c}
+#paperNote {font-size:14px;background:#f1f3f3;padding:10px;border-radius:8px}
+#paperNote:empty {display:none}
+
+/* Positions and order activity */
+.paperList {max-height:340px;overflow:auto;overflow-wrap:anywhere}
+.paperList h2 {font-size:18px;margin-bottom:12px}
+.paperList>div,.paperList>button {width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line);border-radius:0}
+.paperList>button:hover {background:var(--hover)}
+.paperList>p,.paperList small {display:block;color:var(--muted);font-weight:400;margin-top:3px}
+.paperList>p {font-size:14px}
+.paperList span+span {text-align:right}
+.paperList [data-cancel] {color:var(--negative);min-height:40px}
+@media(max-width:780px){
+  .paper {grid-template-columns:minmax(0,1fr);gap:12px}
+  .paperStats {grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 0;row-gap:14px}
+  .paperStats>div:nth-child(3) {border-left:none}
+  .paperStats strong {font-size:clamp(16px,4.8vw,20px)}
+  .paperBar {font-size:14px}
+  .paper>.paperBar:first-child strong {font-size:14px}
+  .paper>.paperBar button {font-size:13px;padding:8px;min-height:42px}
+  .paper select,.paper input,#paperTicket label select,#paperTicket label input {font-size:16px}
+  #paperTicket {gap:11px}
+  .paperQuote {margin:12px 0 4px}
+  #candles {margin-top:12px;padding-top:10px}
+  #candles svg {margin:11px 0}
+  #quoteStatus {font-size:12px}
+  .paperList {max-height:300px}
+}
+#paperTicket .paperBar:has(#ticketStatus) {flex-wrap:wrap;gap:6px}
+#paperTicket #useLimit {min-height:38px;font-size:13px}
+.paperList>button[data-stop] {font-size:13px;color:var(--negative);padding:8px;border:0;background:#f7f7f7;border-radius:7px;margin-bottom:10px}
+#paperService {grid-column:1/-1}
+#paperService small {display:block;color:var(--muted);margin-top:6px}
+#upstoxForm {margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+#upstoxForm a {color:var(--accent);text-decoration:underline}
+#upstoxForm label {display:block;margin:12px 0}
+#brokerResult {display:inline-block;margin:6px}
+#paperService .paperBar {flex-wrap:wrap}
+
+.paperStats {order:-2;border-radius:19px}
+.paper>.paperBar:first-child{order:-1}
+#paperService {grid-row:auto;padding:15px 19px}
+#paperService strong{font-size:14px}
+.paperSides button[aria-pressed=true]{background:#edf1de;color:var(--green)}
+.paperSides button:last-child[aria-pressed=true]{background:#fbeee4;color:var(--negative)}
+#paperTicket:has(.paperSides button:first-child[aria-pressed=true]) #paperSubmit{background:#585e24}
+.candleKey{display:block;text-align:right;font-size:12px;padding-top:5px}
+.candleKey span:first-child{color:var(--green)}
+.candleKey span:last-child{color:var(--negative)}
+.paperList>button[data-stop]{background:#fbeee4}
+#paperTicket label{margin:0}

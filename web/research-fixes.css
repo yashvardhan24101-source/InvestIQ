@@ -1,0 +1,16 @@
+/* Keep fund names and currency amounts readable on compact cards. */
+#positions{container-type:inline-size}
+#positions .allocation{margin-block:12px;align-items:center}
+#positions .allocation :is(input,select){margin:0;min-width:0;width:100%}
+@container (max-width:460px){
+ #positions .allocation{grid-template-columns:minmax(0,1fr) 38px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+ #positions .allocation select{grid-column:1/-1}
+}
+#findings article,#stockRows summary,#matched td,#warningList mark,#summary .value{overflow-wrap:anywhere}
+#matched table{table-layout:fixed}
+#matched th:first-child{width:27%}
+#matched td{vertical-align:top}
+#matched td:first-child{text-align:left}
+@media(max-width:560px){
+ #matched :is(td,th){padding:9px 4px;text-align:left}
+}

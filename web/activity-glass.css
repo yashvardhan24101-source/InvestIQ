@@ -1,0 +1,172 @@
+/* Activity, learning and account surfaces */
+body:is([data-view=activity],[data-view=calendar],[data-view=journal],[data-view=resolve],[data-view=learn],[data-view=alerts],[data-view=library],[data-view=signin],[data-view=register]){
+ --canopy:radial-gradient(ellipse 64% 65% at 92% -4%,#bdde7d9e,transparent 92%),radial-gradient(ellipse 53% 55% at 12% 61%,#748c4557,transparent),linear-gradient(145deg,#35412b,#1f2718 52%,#0b0d09);
+ --frost:linear-gradient(150deg,#ffffff2b,#ffffff0c);
+ --leaf:#d8efab;
+ & #page>.card{min-width:0;padding:clamp(22px,2.35vw,39px)}
+ & #page .card h2{font-size:clamp(23px,2.14vw,32px);line-height:1.14;letter-spacing:-.052em}
+ & #page :is(.row,.entry,.choices,.record){min-width:0}
+ & #page .sectiontitle{flex-wrap:wrap}
+ & #page .card h2+.sub{margin:9px 0 18px}
+ & #page .card .guestNote{font-size:12px;line-height:1.55}
+ & #page :is(.card:has(>#brief),.card:has(>#cases),.auth-intro){
+  background:var(--canopy);border-color:#ffffff47;color:white;
+  box-shadow:0 14px 36px #18210e1c,inset 0 1px 1px #ffffff33
+ }
+ & #page :is(.card:has(>#brief),.card:has(>#cases)){
+  --line:#ffffff28;--muted:#e6e9df;
+  & h2{font-size:clamp(27px,2.6vw,39px);font-weight:500}
+  & .sub,& small{color:#e4eadb}
+  & .guestNote{color:#f9fbf6;background:#ffffff12}
+  & .guestNote button{color:var(--leaf)}
+  & .outline,& .choices a,& .record{background:var(--frost);color:white;border:1px solid #ffffff36}
+  & :is(.outline,.choices a,.record):hover{background:#ffffff32}
+  & .record{width:100%;margin-top:8px;border-radius:13px;padding:14px 16px;font-weight:500}
+  & .record small{margin-top:4px;color:var(--leaf)}
+ }
+ & #brief{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:22px 0}
+ & #brief .entry{display:flex;flex-direction:column-reverse;justify-content:end;align-items:start;gap:9px;background:var(--frost);border:1px solid #ffffff26;border-radius:16px;padding:16px;line-height:1.15}
+ & #brief strong{font-size:clamp(29px,3vw,43px);letter-spacing:-.06em;font-weight:400}
+ & #brief .entry:nth-child(odd) strong{color:var(--leaf)}
+ & #brief .entry:nth-child(n+5){grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
+ & #brief .entry:nth-child(n+5) strong{font-size:22px;letter-spacing:-.04em}
+ & #brief .outline{grid-column:1/-1;justify-self:start;margin-top:7px}
+ & #page select[name=duration]{color:#191c13;background:#fffffff5;border-radius:14px;padding-inline:13px}
+ & #erase{margin-top:25px;font-weight:400;font-size:12px;color:#844b34}
+ & #page :is(#step,#note,#prefs) label{font-size:13px;font-weight:500}
+ & #page :is(#step,#note,#prefs,#reply) :is(input,textarea,select){font-size:15px;background:#ffffffcf;border-radius:13px;min-height:44px}
+ & #note textarea{resize:vertical}
+ & #note .primary{min-height:44px;margin-top:5px}
+ & #case:has(#step){background:linear-gradient(135deg,#fff,#f4f6edee);padding:clamp(24px,2.8vw,43px)}
+ & #case progress{height:7px}
+ & #case h3{margin:22px 0 12px}
+ & #step .row{margin-top:24px}
+ & #page .emptyPanel{padding:clamp(28px,5vw,68px) 15px;border-radius:18px}
+ & #page .emptyPanel>span{border:1px solid #ffffff50;color:#e4ffb0;background:var(--canopy);box-shadow:0 8px 25px #373c2026}
+ & #page .emptyPanel .primary{margin-top:13px}
+ & #page :is(#topic,#prefs) h3{font-weight:500;line-height:1.4;font-size:17px;margin-top:24px}
+ & #prefs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px}
+ & #prefs label{margin:0}
+ & #topic{margin-top:22px;border-top:1px solid var(--line);padding-top:22px}
+ & #topic p{color:#474940;line-height:1.65}
+ & #topic .choices button{min-width:70px;background:#171914;color:#fff;border:0;min-height:40px}
+ & #topic .choices button:hover{background:#53613c}
+ & #feedback:not(:empty){border-radius:14px;padding:13px;background:#edf2e3}
+ & #page article.entry{padding:19px 0}
+ & #page article.entry h3{margin-block:6px;font-size:18px}
+ & #page article.entry>small{color:#585e39}
+ & #page .entry .record{min-width:0}
+}
+body[data-view=learn] #page>.card:first-child{
+ background:var(--canopy);color:white;
+ & .sub,& .guestNote{color:#f1f3eb}
+ & .guestNote{background:#ffffff12}
+ & .guestNote button{color:var(--leaf)}
+ & .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:24px 0;gap:9px}
+ & .choices button{padding:18px 14px;justify-content:start;min-height:64px;background:var(--frost);border:1px solid #ffffff35;color:white;font-size:15px;letter-spacing:-.025em;border-radius:14px;overflow-wrap:anywhere}
+ & .choices button:hover,& .choices button:focus-visible{background:#ffffff35}
+ & a.outline{background:var(--leaf);color:#212419}
+}
+body:is([data-view=library],[data-view=alerts],[data-view=calendar]) #page>.card.full:has(.emptyPanel){
+ background:linear-gradient(#fcfdfdf0 2%,#f3f5f1ab 50%,#f1f3f366),url('/ridge.png') center bottom/cover;
+ & .emptyPanel{max-width:520px;margin-inline:auto;background:#ffffffbd;border:1px solid #ffffffbd;backdrop-filter:blur(22px);box-shadow:0 14px 50px #1517140f}
+ & .guestNote{background:#ffffffba}
+}
+body[data-view=journal] #page>.card:last-child:has(.emptyPanel){
+ background:var(--canopy);color:white;padding:10px;
+ & .emptyPanel>span{background:var(--frost)}
+ & .emptyPanel p{color:#e0e7d6}
+}
+body:is([data-view=signin],[data-view=register]){
+ & #page>.auth-layout{overflow:hidden;border-radius:24px;box-shadow:0 18px 68px #1417101c;background:#ffffffd9;backdrop-filter:blur(20px);border:1px solid #fff;max-width:960px}
+ & #page .auth-intro{background:var(--canopy)}
+ & #page .auth-intro h2{font-size:clamp(32px,3.2vw,49px);letter-spacing:-.063em;line-height:1.04}
+ & .auth-intro p,& .auth-topics{color:#eff4e8;font-weight:400}
+ & .auth-chart-art{backdrop-filter:blur(14px);background:var(--frost);border:1px solid #ffffff5c}
+ & .auth-bars{background:repeating-linear-gradient(to top,#ffffff26 0 1px,transparent 1px 25%)}
+ & .auth-bars i{background:linear-gradient(0deg,#ffffff38,#e9facc)}
+ & .auth-bars i:nth-child(odd){background:linear-gradient(0deg,#badb751a,#bdec73)}
+ & .auth-float{background:#ffffffdb;border:1px solid #ffffff99;backdrop-filter:blur(12px)}
+ & .auth-float-growth{background:#172013d9;color:var(--leaf);border-color:#ffffff45}
+ & .auth-topic-fill{background:var(--leaf)}
+ & .auth-panel{align-self:center}
+ & .auth-panel h1{font-size:clamp(30px,3vw,42px);line-height:1.09}
+ & .auth-back{color:var(--muted);font-weight:500}
+ & #auth input{min-height:46px;border-radius:13px;background:#ffffffd9}
+ & #showPassword{top:50%;transform:translateY(-50%)}
+ & .auth-submit{min-height:46px;font-weight:500}
+}
+@media(max-width:600px){
+ body:is([data-view=activity],[data-view=calendar],[data-view=journal],[data-view=resolve],[data-view=learn],[data-view=alerts],[data-view=library]){
+  & #page>.card{padding:18px}
+  & #page .card .row{flex-wrap:wrap}
+  & #brief .entry{font-size:13px;padding:12px}
+  & #brief .entry strong{font-size:28px}
+  & #page :is(#step,#note,#prefs,#reply) :is(input,textarea,select){font-size:16px}
+ }
+ body[data-view=learn] #page>.card:first-child .choices button{padding:12px 10px;font-size:14px}
+}
+body[data-view=learn] #page>.card:first-child .entry+.outline{margin-top:16px}
+@media (pointer:coarse) {
+ body:is([data-view=activity],[data-view=calendar],[data-view=journal],[data-view=resolve],[data-view=learn],[data-view=alerts],[data-view=library],[data-view=signin],[data-view=register]) #page {
+  & :is(.outline,.primary,.choices button,.choices a,#showPassword){min-height:44px}
+  & :is(#auth input,select[name=duration]){font-size:16px}
+ }
+}
+/* Distinct landscape tints separate research, reminders and scheduled work. */
+body[data-view=library]{--tint:linear-gradient(160deg,#cbd3e1cc,#637eaaaa 46%,#122d5bd9);--pane:#152e59a8}
+body[data-view=alerts]{--tint:linear-gradient(160deg,#e9dec7d9,#b89055a8 46%,#41250bdb);--pane:#432d17b3}
+body[data-view=calendar]{--tint:linear-gradient(160deg,#f8faf3,#eef3e6cd 41%,#414e29c9);--pane:#202b13bd}
+body:is([data-view=library],[data-view=alerts],[data-view=calendar]) #page>.card.full:has(.emptyPanel){
+ background:var(--tint),url('/ridge.png') center bottom/100% 100%;
+ max-width:880px;justify-self:center;width:100%;margin-bottom:26px;
+ & .emptyPanel{max-width:430px;margin-block:clamp(12px,2vw,28px) calc(-26px - clamp(18px,2.35vw,39px));background:linear-gradient(165deg,#ffffff23,transparent),var(--pane);color:white;border:1px solid #ffffff5c;box-shadow:0 18px 42px #1a201826,inset 0 1px 1px #ffffff38;padding:clamp(28px,3.5vw,54px) 20px}
+ & .emptyPanel h3{font-size:clamp(24px,2.15vw,32px);font-weight:500;letter-spacing:-.052em}
+ & .emptyPanel p{color:#f3f5f2;text-wrap:balance;max-width:32ch}
+ & .emptyPanel>span{background:#ffffff1a;border-color:#ffffff47;color:white;box-shadow:none}
+ & .emptyPanel .primary{background:white;color:#151713;min-width:106px}
+ & .emptyPanel .primary:hover{background:#eaf2d9}
+ & .guestNote{background:#ffffffda}
+}
+body[data-view=resolve] #page{
+ & .card:has(>#cases) .row{flex-wrap:wrap}
+ & #case:has(#step){padding:clamp(22px,2.35vw,39px)}
+ & #case progress{accent-color:#728d40}
+ & #case progress::-webkit-progress-bar{background:#e2e6dd;border-radius:8px}
+ & #case progress::-webkit-progress-value{background:linear-gradient(90deg,#445638,#89a655);border-radius:8px}
+}
+body[data-view=activity] #page #brief .entry{overflow-wrap:anywhere;backdrop-filter:blur(14px)}
+body[data-view=activity] #page #brief .entry:nth-child(n+5){flex-wrap:wrap}
+body[data-view=journal] #page{
+ & #note{display:grid;gap:15px;margin-top:21px}
+ & #note label{margin:0}
+ & #note .primary{justify-self:start}
+ & .card:last-child:has(.emptyPanel) .emptyPanel{background:var(--frost);margin:8px;border:1px solid #ffffff2b;backdrop-filter:blur(14px)}
+}
+body:is([data-view=register],[data-view=signin]) #page{
+ & .auth-intro h2{font-weight:500}
+ & .auth-intro{background:radial-gradient(ellipse at 92% 4%,#b0c85f75,transparent 45%),linear-gradient(150deg,#36442c,#15200fd6 63%,#090d09cf),url('/ridge.png') 20% bottom/cover}
+ & .auth-motion-toggle{color:white;background:#ffffff16;border:1px solid #ffffff61;min-height:40px}
+ & .auth-motion-toggle:hover{background:#ffffff37}
+ & .auth-panel h1{font-weight:500;letter-spacing:-.055em}
+}
+@media(min-width:980px){
+ body[data-view=journal] #page #note{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-view=journal] #page #note>:nth-child(n+3){grid-column:1/-1}
+ body[data-view=resolve] #page:has(#case){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+ body[data-view=activity] #page #brief{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body[data-view=activity] #page #brief .entry{padding:12px;justify-content:space-between}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:is([data-view=learn],[data-view=activity]) #page :is(#brief .entry,.choices button){transition:translate .26s ease,background-color .26s ease,border-color .26s ease}
+ body[data-view=learn] #page #topic{animation:topic-rise .32s ease-out}
+ @keyframes topic-rise{from{opacity:.45;translate:0 8px}}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:is([data-view=learn],[data-view=activity]) #page :is(#brief .entry,.choices button):hover{translate:0 -2px;border-color:#ffffff77}
+}
+/* The tinted scene already frames these cards. Keep the outer canvas quiet. */
+body:is([data-view=library],[data-view=alerts],[data-view=calendar]):has(#page>.card.full .emptyPanel)::before{display:none}
+@media(max-width:600px){
+ body:is([data-view=library],[data-view=alerts],[data-view=calendar]) #page>.card.full:has(.emptyPanel) .emptyPanel{padding-bottom:42px}
+}

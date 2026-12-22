@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "playwright": "^1.66.1",
+    "vosk-browser": "^0.0.8"
+  },
+  "private": true,
+  "scripts": {
+    "test": "node core.cjs && node research.cjs && node tools.cjs && node ../verify_activity.cjs && node ../verify_trading.cjs"
+  }
+}

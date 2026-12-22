@@ -1,0 +1,96 @@
+[hidden]{display:none!important}
+#subnav,.inputs{display:flex;align-items:center;gap:10px}
+#subnav{overflow-x:auto;white-space:nowrap;margin:0 0 20px;padding-bottom:4px}
+#subnav a{border-radius:20px;padding:9px 15px;color:#496560;font-weight:550;font-size:14px}
+#subnav a:hover,.quick a:hover,.choices a:hover,.choices button:hover{background:#e2f5ee}
+#subnav .selected{background:#124d43;color:white}
+.hero{position:relative;margin-top:26px;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 92% 83%,#106952,transparent 60%),linear-gradient(125deg,#0b302f,#104941);padding:36px 4%;color:#fff}
+.hero #art{inset:auto 0 15% auto;width:67%;height:180px;transform:scaleY(1.55)}
+.hero>div{position:relative;max-width:680px}
+.hero p{font-size:16px;color:#aee7d5;font-weight:550;margin-bottom:9px}
+.hero h1{color:white;font-size:clamp(27px,3.1vw,40px);line-height:1.13;letter-spacing:-1.25px}
+#universal{margin-top:24px;background:white;border-radius:17px;padding:15px 16px 12px;box-shadow:0 10px 36px #052b2936;color:#365c56}
+#universal textarea{padding:0 4px;border:0;font-size:16px;resize:none;min-height:52px;box-shadow:none}
+.inputs button{font-size:13px;border-radius:9px;background:#eff6f3;padding:9px 12px}
+#universal .primary{border-radius:50%;width:39px;height:39px;padding:0;flex:none}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.quick a{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 15px;padding:20px;background:white;border:1px solid var(--line);border-radius:16px;transition:background .15s;color:#153f39}
+.quick svg{padding:10px;width:44px;height:44px;grid-row:span 2;color:#00785a;background:#ddf5ec;border-radius:14px}
+.quick a:nth-child(2) svg{background:#fcf0d7;color:#a56c0e}
+.quick a:nth-child(3) svg{background:#e3edfd;color:#33669e}
+.quick a:nth-child(4) svg{background:#f1e9fe;color:#6946a1}
+#page:has(.hero){grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#page .choices{flex-direction:row}
+#page .choices:last-child{margin-bottom:0}
+.entry{overflow-wrap:anywhere;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.row.entry strong{text-align:right;font-variant-numeric:tabular-nums}
+#topic p,#case p,#numbers h3,#replayed h3,.entry p,#warningList p{line-height:1.6;margin:12px 0}
+#replayed .sub,.card>.sub{line-height:1.6;margin:8px 0 14px}
+#parameters{gap:8px 18px}
+#parameters label{margin:8px 0;min-width:0}
+#parameters input[type=range]{accent-color:var(--green);padding:3px 0}
+#parameters input:invalid,.different{background:#fff0e2}
+fieldset{min-width:0;padding:0 16px 16px;border:1px solid #d7e5e1;border-radius:14px;margin:12px 0}
+.trend{width:100%;height:auto;color:#007f63;background:linear-gradient(0deg,#e4f8f1,white);margin-top:10px}
+#explainTerm{position:fixed;bottom:25px;right:5%;z-index:5;max-width:90vw}
+input[type=checkbox]{width:auto}
+#matched{overflow:auto}
+#topic,#case,.entry,.two>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:980px){.quick a{padding:14px;gap:6px}.quick svg{height:34px;width:34px;padding:7px}}
+@media(max-width:800px){
+ #page:has(.hero){grid-template-columns:100%}.quick{grid-template-columns:1fr 1fr;gap:10px}
+ .hero{margin-top:15px;padding:24px 16px}.hero #art{opacity:.25}
+ .inputs{gap:4px}.inputs button{font-size:12px;padding:8px 6px}#universal{padding:10px}#universal .row{gap:4px}
+ .quick a{display:flex;flex-direction:column;align-items:start}.quick small{font-size:12px}
+ #subnav{gap:2px}#subnav a{padding:9px 12px}nav{gap:6px}
+}
+
+.card textarea:not(.askbox textarea),dialog textarea{border:1px solid #cddad7;padding:12px;border-radius:10px;margin:10px 0;resize:vertical;background:white}
+textarea:focus-visible,#universal:focus-within{outline:2px solid #61bfa7}
+
+.chartcard{container-type:inline-size}
+.chartcard .quote{flex-wrap:wrap}
+#explainChart{color:#006e58;font-size:14px;padding:9px 12px;background:#e8f7f1;border-radius:10px;margin-top:9px}
+#explainChart:hover{background:#d2f1e6}
+#chartFunds{max-height:52vh;overflow:auto;margin-top:12px}
+#chartFunds button{width:100%}
+#chartFunds button:hover{background:#eff8f4}
+@container (max-width:475px){
+ .chartcard .value{font-size:26px}
+ .chartcard .seg button{padding:6px 9px}
+ .chartcard .fundname{font-size:17px}
+ .chartcard .quote{margin:12px 0;gap:9px}
+}
+
+.chartcard,.chartcard+.hero,.chartcard+.assistant{grid-column:1/-1}
+.chartcard:has(+.hero){margin-top:22px}
+.chartcard #plot{height:clamp(280px,44vh,560px)}
+.chartButtons{gap:8px;flex:none}
+.chartcard+.hero{margin:0;padding:25px 3%;border-radius:18px}
+.hero>div{max-width:none}
+.hero h1{font-size:clamp(23px,2.1vw,31px)}
+.hero #art{opacity:.34}
+.hero #universal{margin:0}
+.hero>div{display:grid;grid-template-columns:2fr 3fr;column-gap:28px;align-items:center}
+.hero p{align-self:end}
+.hero h1{align-self:start}
+.hero #universal{grid-row:1/3;grid-column:2}
+.chartcard+.assistant p{max-width:none}
+body:has(.chartcard.expanded){overflow:hidden}
+.chartcard.expanded{position:fixed;inset:0;z-index:50;border:0;border-radius:0;margin:0;display:flex;flex-direction:column;overflow:auto;padding:clamp(14px,2vw,32px)}
+.expanded .graph{flex:1;min-height:160px}
+.expanded #plot{position:absolute;inset:0;height:100%}
+.expanded #explainChart{align-self:start}
+.chartAsk{display:flex;align-items:center;gap:14px;background:#0c3d37;border-radius:15px;padding:12px 16px;margin-top:12px}
+.chartAsk label{color:white;white-space:nowrap;margin:0}
+.chartAsk input{min-width:0}
+@media(max-width:800px){
+ .chartcard:has(+.hero):not(.expanded){margin-top:14px}
+ .chartcard+.hero{padding:18px}
+ .hero>div{display:block}
+ .hero #universal{margin-top:15px}
+ .chartcard:not(.expanded) #plot{height:clamp(215px,33vh,360px)}
+ .chartAsk{padding:10px;gap:8px}
+ .chartAsk label svg{display:none}
+ .chartButtons{gap:4px}
+}

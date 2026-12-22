@@ -1,0 +1,113 @@
+/* The fee table and lesson list share a text column. */
+#disclosed-fees,#quick-lessons,.iq-close{
+ --inset:clamp(22px,3.3vw,54px);
+ --title:clamp(30px,3vw,48px);
+ padding:var(--inset);
+ border-radius:20px;
+ min-width:0;
+ background:#fff;
+ border:0;
+ box-shadow:none
+}
+#disclosed-fees,#quick-lessons{
+ display:grid;
+ grid-template-columns:minmax(0, .86fr) minmax(0,1.65fr);
+ gap:0 var(--inset);
+ align-items:start
+}
+#disclosed-fees h2,#quick-lessons h2,.iq-close h2{
+ font-size:var(--title);font-weight:500;letter-spacing:-.058em;line-height:1.06;text-wrap:balance
+}
+#disclosed-fees .sectiontitle{display:contents}
+#disclosed-fees h2{grid-area:1/1}
+#disclosed-fees>.sub{grid-area:2/1}
+#disclosed-fees .sectiontitle a{grid-area:3/1;justify-self:start}
+#disclosed-fees{grid-template-rows:auto auto 1fr}
+#disclosed-fees>table,#disclosed-fees>.empty{grid-area:1/2/4;align-self:center}
+#disclosed-fees table{font-size:clamp(13px,1.08vw,16px);table-layout:fixed}
+#disclosed-fees :is(td,th){padding:15px 4px;vertical-align:middle}
+#disclosed-fees th{padding-top:0;color:#6c6662}
+#disclosed-fees :is(td,th):first-child{width:58%;padding-left:0}
+#disclosed-fees td:first-child strong{font-weight:500;letter-spacing:-.025em}
+#disclosed-fees td small{margin-top:4px;font-size:11px}
+#disclosed-fees td:nth-child(2){color:#38516b}
+#disclosed-fees td:nth-child(3){color:#805520}
+#disclosed-fees tr:last-child td{border-bottom:none;padding-bottom:0}
+#disclosed-fees th:not(:first-child)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#7192b8}
+#disclosed-fees th:last-child::before{background:#b7915a}
+#page #disclosed-fees>.sub,.iq-learn-title p{font-size:14px;line-height:1.44;color:#6c6662;max-width:29ch;margin:16px 0 24px}
+#disclosed-fees .sectiontitle a,.iq-learn-title a{
+ display:inline-flex;align-items:center;gap:10px;font-size:13px;line-height:1.2;
+ min-height:42px;font-weight:500;padding:0 18px;border-radius:30px;background:#0e0c0a;color:#fff
+}
+.iq-learn-title a svg{width:15px}
+#disclosed-fees .sectiontitle a:hover,.iq-learn-title a:hover{background:#534c29}
+#quick-lessons{background:linear-gradient(115deg,#f8f9fc 5%,#edf1f7 62%,#e7ebf1)}
+#quick-lessons .lesson-grid{display:block}
+#quick-lessons details{padding:0;border-color:#bbc7d37a}
+#quick-lessons details:first-child{border:0}
+#quick-lessons summary{
+ display:flex;align-items:center;gap:clamp(15px,2.4vw,44px);padding:15px 0;
+ font-weight:500;letter-spacing:-.03em;font-size:clamp(16px,1.36vw,21px);list-style:none
+}
+#quick-lessons summary::-webkit-details-marker{display:none}
+#quick-lessons summary span{font:12px monospace;color:#536574;white-space:nowrap}
+#quick-lessons summary i{
+ width:24px;height:24px;margin-left:auto;
+ display:grid;place-items:center;flex:none;background:#ffffffbc;border-radius:50%
+}
+#quick-lessons summary i::before,#quick-lessons summary i::after{content:"";grid-area:1/1;width:10px;height:1px;background:currentColor}
+#quick-lessons summary i::after{transform:rotate(90deg)}
+#quick-lessons details[open] i::after{transform:rotate(0)}
+#quick-lessons summary:hover i,#quick-lessons details[open] i{background:#232d39;color:#fff}
+#quick-lessons details p{padding:0 24px 18px 0;max-width:56ch;color:#435367;font-size:14px;line-height:1.55}
+@media(prefers-reduced-motion:no-preference){
+ #quick-lessons summary i,#quick-lessons summary i::after{transition:transform .28s ease,background-color .22s,color .22s}
+ .iq-close .dashboard-end button span{transition:translate .22s ease}
+ .iq-close .dashboard-end button:hover span{translate:0 -2px}
+}
+#page .iq-close{
+ background:linear-gradient(180deg,#e6e6e45c 0%,#79777042 54%,#201b19b8 100%),url('/ridge.png') center bottom/cover #dfdfde;
+ padding-bottom:calc(var(--inset)*.75);
+}
+.iq-activity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.iq-activity section{
+ min-width:0;display:flex;flex-direction:column;align-items:start;
+ background:linear-gradient(150deg,#ffffffde,#edf1f7c9);border:1px solid #ffffffd1;
+ border-radius:18px;padding:clamp(20px,2.4vw,36px);backdrop-filter:blur(20px)
+}
+.iq-activity section+section{background:linear-gradient(150deg,#fffffff2,#f5eddec9)}
+.iq-activity h2{font-size:clamp(22px,2.05vw,32px);margin-bottom:15px;letter-spacing:-.045em}
+.iq-activity .sub{color:#515154;line-height:1.45;max-width:38ch;font-size:14px}
+.iq-activity .record{width:100%;color:#232427;border-radius:0;border-color:#0002;font-weight:500;font-size:14px}
+.iq-activity .record:hover{text-decoration:underline;background:none}
+#page .iq-activity .choices{margin-top:auto}
+#page .iq-activity .choices{padding-top:24px}
+.iq-activity .choices a,.iq-activity section>.outline{background:#fff;border:none;padding:10px 15px;color:#211f1d}
+.iq-activity section>.outline{margin-block-start:15px}
+.iq-activity .choices a:hover,.iq-activity section>.outline:hover{background:#171713;color:white}
+.iq-close .dashboard-end{padding:clamp(70px,9vw,140px) 0 0;display:flex;align-items:center;justify-content:space-between;color:white;gap:8px}
+.iq-end-logo{display:inline-flex;align-items:center;gap:9px;font-size:clamp(28px,4vw,58px);letter-spacing:-.075em;font-weight:800;line-height:1}
+.iq-end-logo b{display:grid;place-items:center;width:1.36em;height:1.36em;border-radius:50%;background:white;color:#141313;font-size:.73em;font-weight:500;letter-spacing:0}
+.iq-close .dashboard-end button{background:#ffffff1c;color:#fff;border:1px solid #ffffff70;backdrop-filter:blur(12px);border-radius:30px;padding:9px 16px;font-weight:500;font-size:13px}
+.iq-close .dashboard-end button:hover{background:white;color:#171713}
+@media(max-width:780px){
+ #disclosed-fees,#quick-lessons,.iq-close{--inset:20px}
+ #disclosed-fees,#quick-lessons,.iq-activity{grid-template-columns:minmax(0,1fr)}
+ #disclosed-fees{grid-template-rows:auto}
+ #disclosed-fees h2,#page #disclosed-fees>.sub,#disclosed-fees .sectiontitle a,#disclosed-fees>table,#disclosed-fees>.empty{grid-area:auto}
+ #disclosed-fees .sectiontitle a{margin-top:16px}
+ #page #disclosed-fees>.sub,.iq-learn-title p{max-width:40ch;margin:12px 0 20px}
+ #disclosed-fees .sectiontitle a{order:1}
+ #quick-lessons .lesson-grid{margin-top:12px}
+ .iq-activity{gap:12px}
+}
+@media(max-width:500px){
+ #disclosed-fees,#quick-lessons,.iq-close{--inset:16px;border-radius:15px;--title:27px}
+ #disclosed-fees table{font-size:12px}
+ #disclosed-fees :is(td,th):first-child{width:49%}
+ #disclosed-fees th{font-size:10px;letter-spacing:0}
+ #disclosed-fees th:not(:first-child)::before{display:none}
+ .iq-activity section{padding:17px}
+ .iq-close .dashboard-end button{padding:8px 12px;font-size:12px}
+}

@@ -1,0 +1,31 @@
+const {chromium}=require('playwright')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+ for(const width of [1366,375]){
+ const ctx=await browser.newContext({viewport:{width,height:812},isMobile:width===375,hasTouch:width===375})
+ const page=await ctx.newPage()
+ await page.goto('http://127.0.0.1:8765/#overview')
+ await page.locator('a.launch').first().click()
+ await page.locator('#speak').click()
+ console.log(width,await page.locator('#dialogBody').innerText())
+ await ctx.grantPermissions(['microphone'],{origin:'http://127.0.0.1:8765'})
+ await page.locator('#checkMic').click()
+ await page.waitForFunction(()=>!document.querySelector('#checkMic').disabled,null,{timeout:8000})
+ console.log(width,await page.locator('#mic').innerText())
+ await ctx.clearPermissions()
+ await page.keyboard.press('Escape')
+ await page.locator('#account').click()
+ if(await page.locator('#authOptions summary').isVisible())await page.locator('#authOptions summary').click()
+ await page.waitForFunction(()=>document.getElementById('providerHint')?.innerText.includes('setup'),null,{timeout:4000}).catch(()=>{})
+ console.log(width,'google disabled',await page.locator('#signInGoogle').isDisabled())
+ await page.goto('http://127.0.0.1:8765/#trading')
+ await page.waitForFunction(()=>/Yahoo|Upstox/.test(document.querySelector('#quoteStatus')?.textContent))
+ console.log(width,await page.locator('#quoteStatus').innerText(),await page.locator('#paperPrice').innerText(),await page.locator('#monitorStatus').innerText())
+ await page.locator('#refreshPaper').click()
+ await page.locator('#connectBroker').click()
+ console.log(width,'broker field visible',await page.locator('#brokerToken').isVisible())
+ await ctx.close()
+ }
+ }finally{await browser.close()}
+})()
