@@ -46,15 +46,15 @@ def issue_session(db, uid, request, response):
 @router.post('/session/{action}')
 def login(action:Literal['register','login'],credentials:Credentials,request:Request,response:Response):
     if request.headers.get('x-investiq-user')!='guest':
-        raise HTTPException(403,'Use the local sign-in page.')
+        raise HTTPException(403,'Use the InvestIQ sign-in page.')
     with store() as db:
-        user=db.execute('SELECT * FROM users WHERE name=?',(credentials.name,)).fetchone()
+        user=db.execute('SELECT * FROM users WHERE lower(name)=lower(?)',(credentials.name,)).fetchone()
         salt=(user['salt'] if user else None) or secrets.token_bytes(16)
         secret=scrypt(credentials.password.get_secret_value().encode(),salt=salt,n=2**15,r=8,p=3,maxmem=67108864)
         if action=='register':
             try:
-                uid=db.execute("INSERT INTO users(name,salt,secret) VALUES (?,?,?)",
-                               (credentials.name,salt,secret)).lastrowid
+                uid=db.execute("INSERT INTO users(name,salt,secret) VALUES (?,?,?) RETURNING id",
+                               (credentials.name,salt,secret)).fetchone()[0]
             except sqlite3.IntegrityError:
                 raise HTTPException(409,'Choose another username or sign in.')
         else:
@@ -101,7 +101,7 @@ def save_activity(change:Workspace,uid:int=Depends(owner)):
         old=db.execute("SELECT revision FROM workspace WHERE owner=?",(uid,)).fetchone()
         if (old[0] if old else 0)!=change.revision:
             raise HTTPException(409,'Another tab updated your activity. Reload before editing.')
-        db.execute("INSERT OR REPLACE INTO workspace VALUES(?,?,?)",(uid,change.revision+1,body))
+        db.execute("INSERT INTO workspace VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET revision=excluded.revision,body=excluded.body",(uid,change.revision+1,body))
     return {'revision':change.revision+1}
 
 @router.delete('/all')
@@ -186,9 +186,9 @@ def watch(rule:Watch,uid:int=Depends(owner)):
         db.execute("""INSERT INTO watches VALUES(?,?,?,?,?,?,?)
             ON CONFLICT(owner,code) DO UPDATE SET
             threshold=excluded.threshold,fees=excluded.fees,
-            last_nav=CASE WHEN threshold IS excluded.threshold THEN last_nav ELSE excluded.last_nav END,
-            last_fee=CASE WHEN fees=excluded.fees THEN last_fee ELSE excluded.last_fee END""",
-            (uid,rule.code,fund,rule.threshold,rule.fees,nav,fee))
+            last_nav=CASE WHEN (watches.threshold=excluded.threshold OR (watches.threshold IS NULL AND excluded.threshold IS NULL)) THEN watches.last_nav ELSE excluded.last_nav END,
+            last_fee=CASE WHEN watches.fees=excluded.fees THEN watches.last_fee ELSE excluded.last_fee END""",
+            (uid,rule.code,fund,rule.threshold,int(rule.fees),nav,fee))
     return {'ok':True}
 
 @router.post('/seen')

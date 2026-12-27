@@ -6,10 +6,42 @@ import sqlite3
 
 ROOT = Path(__file__).resolve().parent
 PRIVATE = Path(os.environ.get("LOCALAPPDATA",ROOT)) / "InvestIQ" / "personal.sqlite"
-MARKET = ROOT/"investiq.sqlite"
+POSTGRES = bool(os.environ.get("INVESTIQ_USE_POSTGRES") == "1")
+
+class Row(dict):
+    def __getitem__(self, key):
+        return list(self.values())[key] if isinstance(key, int) else super().__getitem__(key)
+
+class PgConnection:
+    """Small compatibility layer for the parameterized personal-data queries."""
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, sql, params=()):
+        import psycopg
+        if sql.strip().upper() == "BEGIN IMMEDIATE":
+            return self.connection.execute("SELECT pg_advisory_xact_lock(493837120)")
+        sql = sql.replace("?", "%s")
+        try:
+            return self.connection.execute(sql, params)
+        except psycopg.IntegrityError as exc:
+            raise sqlite3.IntegrityError("Database constraint violated") from exc
+
+def pg_row(cursor):
+    names = [column.name for column in (cursor.description or ())]
+    return lambda values: Row(zip(names, values))
+MARKET = ROOT/("api/market.db3" if os.getenv("INVESTIQ_PREVIEW") == "1" else "investiq.sqlite")
 
 @contextmanager
 def store():
+    if POSTGRES:
+        import psycopg
+        url = os.environ.get("DATABASE_URL")
+        if not url:
+            raise RuntimeError("DATABASE_URL is required for PostgreSQL storage")
+        with psycopg.connect(url, row_factory=pg_row, connect_timeout=10) as conn:
+            yield PgConnection(conn)
+        return
     PRIVATE.parent.mkdir(parents=True,exist_ok=True)
     with closing(sqlite3.connect(PRIVATE,timeout=10)) as db:
         db.row_factory=sqlite3.Row
@@ -18,6 +50,8 @@ def store():
             yield db
 
 def initialize():
+    if POSTGRES:
+        return  # Schema is applied through versioned migrations.
     with store() as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS users(

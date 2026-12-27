@@ -2,6 +2,7 @@
 from contextlib import closing, asynccontextmanager
 import json
 import logging
+import os
 import secrets
 import sqlite3
 import threading
@@ -22,6 +23,8 @@ heartbeat = 0
 
 def instruments():
     with closing(sqlite3.connect(MARKET.as_uri()+'?mode=ro', uri=True)) as db:
+        if os.getenv('INVESTIQ_PREVIEW') == '1':
+            return {symbol: None for (symbol,) in db.execute('SELECT symbol FROM nifty50')}
         return {s:'NSE_EQ|'+isin for s,isin in db.execute('SELECT symbol,isin FROM nifty50') if isin}
 
 
@@ -33,10 +36,12 @@ def identity(request: Request, response: Response):
         raise HTTPException(401, 'Session changed. Reload InvestIQ.')
     if user:
         return 'account:'+expected
+    if os.getenv('INVESTIQ_PREVIEW') == '1':
+        raise HTTPException(401, 'Sign in to access your paper portfolio.')
     key = request.cookies.get('iq_paper')
     if not key or len(key) != 64 or not key.isalnum():
         key = secrets.token_hex(32)
-        response.set_cookie('iq_paper', key, httponly=True, samesite='strict', max_age=31536000)
+        response.set_cookie('iq_paper', key, httponly=True, samesite='strict', secure=request.url.scheme=='https', max_age=31536000)
     return 'guest:'+key
 
 
@@ -46,6 +51,8 @@ class Access(BaseModel):
 
 @router.post('/connect')
 def connect(access: Access, who=Depends(identity)):
+    if os.getenv('INVESTIQ_PREVIEW') == '1':
+        raise HTTPException(503, 'Broker connections are unavailable on the public preview.')
     token = access.token.get_secret_value().strip()
     keys = instruments()
     try:
@@ -149,13 +156,15 @@ def write(who, revision, book):
             result = db.execute('UPDATE paper_books SET body=?, pending=?, revision=revision+1 WHERE owner=? AND revision=?',
                 (body,len(book['orders']),who,revision))
         else:
-            result = db.execute('INSERT OR IGNORE INTO paper_books VALUES (?,1,?,?)',(who,body,len(book['orders'])))
+            result = db.execute('INSERT INTO paper_books VALUES (?,1,?,?) ON CONFLICT(owner) DO NOTHING',(who,body,len(book['orders'])))
         if not result.rowcount:
             raise HTTPException(409,'Orders changed. Refresh and review before retrying.')
 
 
 @router.post('')
 def action(a: Action, who=Depends(identity)):
+    if os.getenv('INVESTIQ_PREVIEW') == '1' and a.action == 'place':
+        raise HTTPException(503, 'Paper orders are unavailable until an approved market feed is configured.')
     with store() as db:
         row = db.execute('SELECT revision,body FROM paper_books WHERE owner=?',(who,)).fetchone()
     revision = row['revision'] if row else 0
@@ -165,6 +174,8 @@ def action(a: Action, who=Depends(identity)):
     filled = False
     if not book or a.action=='reset':
         book = bootstrap(a.initial,instruments())
+        if os.getenv('INVESTIQ_PREVIEW') == '1' and book['orders']:
+            raise HTTPException(503, 'Pending orders cannot be imported without an approved market feed.')
     elif a.action=='cancel':
         if a.cancel is None or a.cancel>=len(book['orders']):
             raise HTTPException(422,'Unknown order.')
@@ -194,7 +205,7 @@ def action(a: Action, who=Depends(identity)):
         write(who,revision,book)
         revision+=1
     return dict(revision=revision,book=book,filled=filled,monitor=time.time()-heartbeat<40,
-                broker=bool(upstox_local.token()))
+                broker=False if os.getenv('INVESTIQ_PREVIEW') == '1' else bool(upstox_local.token()))
 
 
 def scan():
@@ -207,7 +218,8 @@ def scan():
     if not rows:
         return
     keys = instruments()
-    for who,rev,body in rows:
+    for row in rows:
+        who,rev,body = row[0],row[1],row[2]
         try:
             book = json.loads(body)
             keep = []

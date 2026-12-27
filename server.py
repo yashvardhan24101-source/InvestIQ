@@ -18,9 +18,17 @@ import os
 HOSTED = os.getenv('INVESTIQ_PREVIEW') == '1'
 if HOSTED:
     app = FastAPI(title='InvestIQ preview', docs_url=None, redoc_url=None)
-    @app.get('/api/account')
-    def guest():
-        return None
+    if os.getenv('INVESTIQ_ENABLE_CLOUD_ACCOUNTS') == '1':
+        if os.getenv('INVESTIQ_USE_POSTGRES') != '1':
+            raise RuntimeError('Cloud accounts require PostgreSQL storage')
+        from accounts import router as accounts_router
+        from paper_engine import router as paper_router
+        app.include_router(accounts_router)
+        app.include_router(paper_router)
+    else:
+        @app.get('/api/account')
+        def guest():
+            return None
     def search(q,source,limit):
         return []
 else:

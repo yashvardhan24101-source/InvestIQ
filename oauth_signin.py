@@ -157,7 +157,7 @@ def callback(provider: Provider, request: Request, state: str = "", code: str = 
             db.execute("UPDATE external_identities SET display_name=? WHERE owner=?", (name, uid))
         else:
             username = f"{provider}-{secrets.token_hex(10)}"
-            uid = db.execute("INSERT INTO users(name) VALUES(?)", (username,)).lastrowid
+            uid = db.execute("INSERT INTO users(name) VALUES(?) RETURNING id", (username,)).fetchone()[0]
             db.execute("INSERT INTO external_identities VALUES(?,?,?,?)", (provider, subject, uid, name))
         issue_session(db, uid, request, response)
     return response
