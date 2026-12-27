@@ -231,6 +231,7 @@ function tools(){
  }
 }
 async function render(){
+ stopSyntheticTrading()
  stopWorkspaceMotion()
  const token=version+1
  await renderScreen()

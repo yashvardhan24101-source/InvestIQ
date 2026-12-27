@@ -16,13 +16,20 @@ def market(response: Response):
     response.headers["Cache-Control"] = "no-store"
     with store() as db:
         stocks = [dict(row) for row in db.execute("""
-            SELECT symbol,name,practice.price(base,step,phase,practice.tick()) AS price
+            SELECT symbol,name,practice.price(base,step,phase,practice.tick()) AS price,
+                   ARRAY(SELECT practice.price(base,step,phase,tick)
+                         FROM generate_series(0,9) AS ticks(tick) ORDER BY tick) AS cycle,
+                   floor(extract(epoch FROM statement_timestamp())*1000)::bigint AS server_ms
             FROM practice.symbols ORDER BY symbol
         """)]
         worker = db.execute("""
             SELECT heartbeat FROM worker_health WHERE worker='paper' AND status='synthetic market'
         """).fetchone()
-    return {"fictional": True, "stocks": stocks, "heartbeat": worker[0] if worker else None}
+    server_ms = stocks[0]["server_ms"] if stocks else None
+    for stock in stocks:
+        del stock["server_ms"]
+    return {"fictional": True, "stocks": stocks, "server_ms": server_ms,
+            "heartbeat": worker[0] if worker else None}
 
 
 def lock_book(db, uid):
@@ -34,7 +41,9 @@ def lock_book(db, uid):
 def portfolio(response: Response, uid: int = Depends(owner)):
     response.headers["Cache-Control"] = "no-store"
     with store() as db:
-        cash = lock_book(db, uid)
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        balance = db.execute("SELECT cash FROM practice.books WHERE owner=?", (uid,)).fetchone()
+        cash = balance[0] if balance else 10_000_000
         positions = db.execute("SELECT symbol,qty FROM practice.positions WHERE owner=? AND qty>0 ORDER BY symbol", (uid,))
         holdings = [dict(row) for row in positions]
         orders = db.execute("""
@@ -42,7 +51,14 @@ def portfolio(response: Response, uid: int = Depends(owner)):
               FROM practice.orders WHERE owner=?
              ORDER BY (state='pending') DESC,id DESC LIMIT 40
         """, (uid,))
-        return {"cash": cash, "holdings": holdings, "orders": [dict(row) for row in orders]}
+        ledger = [dict(row) for row in orders]
+        fills = db.execute("""
+            SELECT id,symbol,side,kind,qty,price,processed_at,fill_tick
+              FROM practice.orders WHERE owner=? AND state='filled'
+             ORDER BY processed_at DESC,id DESC LIMIT 5
+        """, (uid,))
+        return {"cash": cash, "holdings": holdings, "orders": ledger,
+                "recent_fills": [dict(row) for row in fills]}
 
 
 class Order(BaseModel):
