@@ -4,7 +4,9 @@ Investment research, fund comparisons and paper trading with local accounts and 
 
 ## Hosted preview
 
-Vercel serves the web interface and a read-only FastAPI guest service. The preview uses a limited dated snapshot of fund and stock figures. It supports charts, comparison tools, calculation and document review. Use only sample documents on the public site. Avoid submitting private data. Full indexed research, personal accounts, Google login, the broker connection and background trading require the local edition. The preview has no access to local credentials or personal storage.
+[Open the hosted trading simulator](https://investiq-zeta-flame.vercel.app/#trading) and create an InvestIQ username to start with ₹1 lakh in virtual cash. The SIM symbols, companies, and prices are fictional. The background worker checks pending limits and sell stop losses every 15 minutes, even with the browser closed. Refresh the simulator to see fills and holdings. Neon stores the hosted practice accounts and order history.
+
+The other hosted research tools use a dated snapshot of fund and stock figures. Use sample documents on the public site. The local edition supports the full research index, optional Google sign-in, and private broker data.
 
 ## Quick start
 
