@@ -1,5 +1,5 @@
-# Cloudflare scheduled health worker
+# InvestIQ fictional market worker
 
-This is an optional, free-plan scheduled health check, not a continuous worker and not an order executor. It runs once per minute and writes a disabled status to Neon. It fails closed when any market provider is enabled. No public HTTP endpoint is exposed.
+Cloudflare Workers Free runs the scheduled handler every 15 minutes. The handler calls a restricted Neon function that scans eligible pending orders against missed one-minute fictional price ticks. A successful run also updates the production worker heartbeat in Neon.
 
-After signing in to a Cloudflare Workers Free account, install dependencies in this directory (`npm install`), authenticate Wrangler, set `DATABASE_URL` as a Wrangler secret (`npx wrangler secret put DATABASE_URL`), and deploy (`npx wrangler deploy`). Use a dedicated least-privilege Neon role allowed only to update worker_health. Never commit the connection string. Verify the dashboard's Cron Events and database heartbeat. Free limits and schedule delivery apply; no prompt execution guarantee is made. An approved feed and a separately tested, idempotent order executor are still required.
+Apply the synthetic market migration before deploying the worker. The Cloudflare secret must use the dedicated worker role with permission to execute the processing function. The worker uses no exchange data and has no public routes.

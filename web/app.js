@@ -261,7 +261,7 @@ async function renderScreen(){
  document.title=titles[view]+' · InvestIQ'
  closeRail()
  $('date').innerHTML=icon('calendar')+' Updated '+new Date(data.refresh).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
- if(!data.preview&&['signin','register'].includes(view)){
+ if((!data.preview||data.synthetic)&&['signin','register'].includes(view)){
   removeSubnav()
   document.querySelector('.headline').hidden=true
   window.scrollTo(0,0)
@@ -273,6 +273,12 @@ async function renderScreen(){
   document.querySelector('.headline').hidden=true
   window.scrollTo(0,0)
   return entrance()
+ }
+ if(data.synthetic&&view==='trading'){
+  removeSubnav()
+  document.querySelector('.headline').hidden=true
+  window.scrollTo(0,0)
+  return syntheticTrading(current)
  }
  if(data.preview&&['signin','register','library','alerts','trading'].includes(view)){
   removeSubnav()
@@ -421,7 +427,7 @@ window.addEventListener('resize',()=>{if(chart.length)draw()})
 async function init(){
  try{
   ;[data,disclosures]=await Promise.all([api('dashboard'),api('disclosures'),loadAccount()])
-  if(data.preview){
+  if(data.preview&&!data.synthetic){
    $('account').textContent='Local app'
    document.title='InvestIQ preview'
   }

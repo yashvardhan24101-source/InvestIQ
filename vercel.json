@@ -1,6 +1,6 @@
 {
  "framework": null,
  "outputDirectory": "web",
- "functions": {"api/index.py": {"includeFiles": "{server.py,api/market.db3,conversation.py,analysis_tools.py,timeline.py,accounts.py,personal.py,paper_engine.py,paper_market.py,upstox_local.py}"}},
+ "functions": {"api/index.py": {"includeFiles": "{server.py,api/market.db3,conversation.py,analysis_tools.py,timeline.py,accounts.py,personal.py,paper_engine.py,paper_market.py,upstox_local.py,synthetic_market.py}"}},
  "rewrites": [{"source": "/api/(.*)", "destination": "/api/index"}]
 }

@@ -1,0 +1,15 @@
+.synthetic-market { display:grid; gap:1rem; }
+.synthetic-market > * { margin-block:0; }
+.synthetic-label { font-size:.75rem; letter-spacing:.08em; font-weight:700; color:var(--ink,#292b22); }
+.synthetic-toolbar, .synthetic-orders li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.7rem; }
+.synthetic-toolbar > span, .synthetic-orders span { font-size:.86rem; }
+.synthetic-quotes, .synthetic-panels { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.synthetic-quotes article, .synthetic-panels > section { background:rgba(255,255,255,.7); border:1px solid rgba(45,49,32,.15); border-radius:1rem; padding:1rem; min-width:0; }
+.synthetic-quotes article, .synthetic-orders li div { display:grid; gap:.3rem; }
+.synthetic-quotes article b { font-size:1.45rem; }
+.synthetic-panels form { display:grid; gap:.7rem; }
+.synthetic-panels label { display:grid; gap:.3rem; }
+.synthetic-panels label[hidden] { display:none; }
+.synthetic-panels select, .synthetic-panels input { width:100%; min-height:2.65rem; }
+.synthetic-orders { list-style:none; margin:0; padding:0; }
+.synthetic-orders li { border-top:1px solid rgba(45,49,32,.15); padding:.75rem 0; }

@@ -25,6 +25,8 @@ if HOSTED:
         from paper_engine import router as paper_router
         app.include_router(accounts_router)
         app.include_router(paper_router)
+        from synthetic_market import router as synthetic_router
+        app.include_router(synthetic_router)
     else:
         @app.get('/api/account')
         def guest():
@@ -71,7 +73,7 @@ def dashboard():
             SELECT max(day) FROM expenses) ORDER BY fund,plan""")
         if HOSTED:
             return dict(funds=items, stocks=[dict(r) for r in stocks], fees=[dict(r) for r in fees],
-                        refresh=db.execute('SELECT refresh FROM metadata').fetchone()[0],errors=[],chunks=0,preview=True)
+                        refresh=db.execute('SELECT refresh FROM metadata').fetchone()[0],errors=[],chunks=0,preview=True,synthetic=os.getenv("INVESTIQ_ENABLE_CLOUD_ACCOUNTS")=="1")
         status = json.loads((ROOT/'status.json').read_text())
         return dict(funds=items, stocks=[dict(r) for r in stocks],fees=[dict(r) for r in fees],
                     refresh=status['utc'],errors=list(status['errors']),chunks=status['chunks'])

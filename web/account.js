@@ -70,7 +70,7 @@ function authPage(create){
   <div class="auth-panel">
    <a class="auth-back" href="#${esc(authReturn)}" id="leaveAuth">← Back to InvestIQ</a>
    <h1>${create?'Create your account':'Sign in to InvestIQ'}</h1>
-   <p class="sub">${create?'Choose a username and password for this computer.':'Open your saved portfolios, watchlists, and alerts.'}</p>
+   <p class="sub">${create?'Choose a username and password for InvestIQ.':'Open your saved portfolios, watchlists, and alerts.'}</p>
    <p id="authError" role="alert">${esc(authErrors[errorCode]||'')}</p>
    <form id="auth">
     <label for="signinUsername">Username</label>
@@ -84,7 +84,7 @@ function authPage(create){
     <button class="primary auth-submit">${create?'Create account':'Sign in'}</button>
    </form>
    <p class="auth-switch">${create?'Already registered? <a href="#signin">Sign in</a>':'New to InvestIQ? <a href="#register">Create an account</a>'}</p>
-   <details class="auth-options" id="authOptions">
+   <details class="auth-options" id="authOptions" ${data.synthetic?'hidden':''}>
     <summary>Google sign-in</summary>
     <div id="providerChoices">
      <div class="auth-providers">
@@ -118,7 +118,7 @@ function authPage(create){
  }
  const hint=$('providerHint')
  const google=$('signInGoogle')
- accountRequest('/oauth/providers').then(providers=>{
+ if(!data.synthetic)accountRequest('/oauth/providers').then(providers=>{
   if(!hint.isConnected)return
   if(!providers.google){
    hint.textContent='Google sign-in requires server setup. Use your username instead.'

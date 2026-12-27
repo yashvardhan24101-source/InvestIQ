@@ -1,0 +1,112 @@
+"""Authenticated fictional trading hosted on Neon."""
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, Field
+
+from accounts import owner
+from personal import store
+
+router = APIRouter(prefix="/api/account/synthetic")
+
+
+@router.get("/market")
+def market(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    with store() as db:
+        stocks = [dict(row) for row in db.execute("""
+            SELECT symbol,name,practice.price(base,step,phase,practice.tick()) AS price
+            FROM practice.symbols ORDER BY symbol
+        """)]
+        worker = db.execute("""
+            SELECT heartbeat FROM worker_health WHERE worker='paper' AND status='synthetic market'
+        """).fetchone()
+    return {"fictional": True, "stocks": stocks, "heartbeat": worker[0] if worker else None}
+
+
+def lock_book(db, uid):
+    db.execute("INSERT INTO practice.books(owner) VALUES (?) ON CONFLICT DO NOTHING", (uid,))
+    return db.execute("SELECT cash FROM practice.books WHERE owner=? FOR UPDATE", (uid,)).fetchone()[0]
+
+
+@router.get("")
+def portfolio(response: Response, uid: int = Depends(owner)):
+    response.headers["Cache-Control"] = "no-store"
+    with store() as db:
+        cash = lock_book(db, uid)
+        positions = db.execute("SELECT symbol,qty FROM practice.positions WHERE owner=? AND qty>0 ORDER BY symbol", (uid,))
+        holdings = [dict(row) for row in positions]
+        orders = db.execute("""
+            SELECT id,symbol,side,kind,qty,target,state,price,processed_at,fill_tick
+              FROM practice.orders WHERE owner=?
+             ORDER BY (state='pending') DESC,id DESC LIMIT 40
+        """, (uid,))
+        return {"cash": cash, "holdings": holdings, "orders": [dict(row) for row in orders]}
+
+
+class Order(BaseModel):
+    request_id: UUID
+    symbol: str = Field(pattern=r"^SIM-[A-Z]{4}$")
+    side: Literal["buy", "sell"]
+    kind: Literal["market", "limit", "stop"]
+    qty: int = Field(strict=True, ge=1, le=1000)
+    target: int | None = Field(default=None, strict=True, ge=1, le=100_000_000)
+
+
+@router.post("/orders")
+def place(order: Order, uid: int = Depends(owner)):
+    if (order.kind == "market") != (order.target is None):
+        raise HTTPException(422, "Enter a target for a limit or stop-loss order.")
+    with store() as db:
+        cash = lock_book(db, uid)
+        existing = db.execute("""
+            SELECT id,symbol,side,kind,qty,target,state FROM practice.orders WHERE owner=? AND request_id=?
+        """, (uid, order.request_id)).fetchone()
+        if existing:
+            if any(existing[key] != getattr(order, key) for key in ("symbol", "side", "kind", "qty", "target")):
+                raise HTTPException(409, "This order reference is already in use.")
+            return {"id": existing["id"], "state": existing["state"]}
+        quote = db.execute("""
+            SELECT practice.tick() AS tick,practice.price(base,step,phase,practice.tick()) AS price
+            FROM practice.symbols WHERE symbol=?
+        """, (order.symbol,)).fetchone()
+        if not quote:
+            raise HTTPException(404, "Unknown fictional stock.")
+        if order.kind == "stop" and (order.side != "sell" or order.target >= quote["price"]):
+            raise HTTPException(422, "A stop-loss sells shares you own. Set its trigger below the current price.")
+        pending = db.execute("""
+            SELECT count(*) AS total,
+                   coalesce(sum(qty::bigint*target) FILTER(WHERE side='buy'),0) AS cash,
+                   coalesce(sum(qty) FILTER(WHERE side='sell' AND symbol=?),0) AS shares
+            FROM practice.orders WHERE owner=? AND state='pending'
+        """, (order.symbol, uid)).fetchone()
+        if pending["total"] >= 12:
+            raise HTTPException(409, "Cancel a pending order before placing another.")
+        if order.side == "buy":
+            if order.qty * (order.target or quote["price"]) > cash - pending["cash"]:
+                raise HTTPException(422, "Insufficient available virtual cash.")
+        else:
+            position = db.execute("SELECT qty FROM practice.positions WHERE owner=? AND symbol=?", (uid, order.symbol)).fetchone()
+            if order.qty + pending["shares"] > (position[0] if position else 0):
+                raise HTTPException(422, "Insufficient available fictional shares.")
+        order_id = db.execute("""
+            INSERT INTO practice.orders(owner,request_id,symbol,side,kind,qty,target,created_tick,checked_tick)
+            VALUES (?,?,?,?,?,?,?,?,?) RETURNING id
+        """, (uid,order.request_id,order.symbol,order.side,order.kind,order.qty,order.target,quote["tick"],quote["tick"])).fetchone()[0]
+        if order.kind == "market":
+            db.execute("SELECT practice.fill(?,?,?)", (order_id,quote["price"],quote["tick"]))
+        return {"id": order_id, "state": "filled" if order.kind == "market" else "pending"}
+
+
+@router.delete("/orders/{order_id}")
+def cancel(order_id: int, uid: int = Depends(owner)):
+    with store() as db:
+        lock_book(db, uid)
+        row = db.execute("""
+            UPDATE practice.orders SET state='cancelled',processed_at=statement_timestamp()
+            WHERE id=? AND owner=? AND state='pending' RETURNING id
+        """, (order_id,uid)).fetchone()
+        if not row:
+            raise HTTPException(409, "This order is no longer pending.")
+    return {"state": "cancelled"}
