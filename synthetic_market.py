@@ -70,6 +70,11 @@ class Order(BaseModel):
     target: int | None = Field(default=None, strict=True, ge=1, le=100_000_000)
 
 
+class TargetEdit(BaseModel):
+    target: int = Field(strict=True, ge=1, le=100_000_000)
+    expected_target: int = Field(strict=True, ge=1, le=100_000_000)
+
+
 @router.post("/orders")
 def place(order: Order, uid: int = Depends(owner)):
     if (order.kind == "market") != (order.target is None):
@@ -113,6 +118,53 @@ def place(order: Order, uid: int = Depends(owner)):
         if order.kind == "market":
             db.execute("SELECT practice.fill(?,?,?)", (order_id,quote["price"],quote["tick"]))
         return {"id": order_id, "state": "filled" if order.kind == "market" else "pending"}
+
+
+@router.patch("/orders/{order_id}")
+def edit_target(order_id: int, edit: TargetEdit, uid: int = Depends(owner)):
+    with store() as db:
+        cash = lock_book(db, uid)
+        order = db.execute("""
+            SELECT o.id,o.state,o.kind,o.side,o.qty,o.target,o.checked_tick,
+                   s.base,s.step,s.phase,practice.tick() AS tick,
+                   practice.price(s.base,s.step,s.phase,practice.tick()) AS price
+            FROM practice.orders o JOIN practice.symbols s USING (symbol)
+            WHERE o.id=? AND o.owner=?
+        """, (order_id, uid)).fetchone()
+        if not order or order["state"] != "pending" or order["kind"] not in ("limit", "stop"):
+            raise HTTPException(409, "This order is no longer editable.")
+        if order["target"] == edit.target:
+            return {"id": order_id, "target": edit.target, "state": "pending"}
+        if order["target"] != edit.expected_target:
+            raise HTTPException(409, "This price changed in another session. Try editing the updated line.")
+
+        # The repeating path needs at most one cycle to find the first missed crossing.
+        crossing = db.execute("""
+            SELECT t,price FROM generate_series(?,?) AS ticks(t)
+            CROSS JOIN LATERAL (SELECT practice.price(?,?,?,t) AS price) q
+            WHERE CASE WHEN ? THEN price<=? ELSE price>=? END
+            ORDER BY t LIMIT 1
+        """, (order["checked_tick"]+1, min(order["tick"], order["checked_tick"]+10),
+              order["base"], order["step"], order["phase"],
+              order["side"] == "buy" or order["kind"] == "stop",
+              order["target"], order["target"])).fetchone()
+        if crossing:
+            db.execute("SELECT practice.fill(?,?,?)", (order_id, crossing["price"], crossing["t"]))
+        else:
+            if order["kind"] == "stop" and edit.target >= order["price"]:
+                raise HTTPException(422, "Set the stop-loss trigger below the current fictional price.")
+            if order["side"] == "buy":
+                reserved = db.execute("""
+                    SELECT coalesce(sum(qty::bigint*target),0) FROM practice.orders
+                    WHERE owner=? AND id<>? AND state='pending' AND side='buy'
+                """, (uid, order_id)).fetchone()[0]
+                if order["qty"] * edit.target > cash - reserved:
+                    raise HTTPException(422, "Insufficient available virtual cash for this price.")
+            db.execute("UPDATE practice.orders SET target=?,checked_tick=? WHERE id=? AND owner=?",
+                       (edit.target, order["tick"], order_id, uid))
+    if crossing:
+        raise HTTPException(409, "The order already reached its previous target and was filled.")
+    return {"id": order_id, "target": edit.target, "state": "pending"}
 
 
 @router.delete("/orders/{order_id}")

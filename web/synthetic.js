@@ -47,15 +47,25 @@ async function syntheticTrading(versionAtOpen){
    </div>
    <div class="synthetic-chart-workspace">
     <div class="synthetic-chart-display">
-     <svg role="img" tabindex="0" class="synthetic-chart-plot"></svg>
+     <div class="synthetic-chart-surface">
+      <svg role="img" tabindex="0" class="synthetic-chart-plot"></svg>
+      <div class="synthetic-drag-surface" aria-label="Editable pending order lines"></div>
+     </div>
      <p class="synthetic-ohlc"></p>
+     ${signedIn?`<form class="synthetic-target-editor" hidden>
+      <strong data-target-edit-label></strong>
+      <label>New target price (₹)<input name="amendedTarget" type="number" min="0.01" max="1000000" step="0.01" required></label>
+      <button type="submit" class="primary">Save price</button>
+      <button type="button" class="outline" data-target-edit-discard>Discard change</button>
+      <p data-target-edit-error role="status"></p>
+     </form>`:''}
      <small><span class="synthetic-up">▲ Up or flat</span> · <span class="synthetic-down">▼ Down</span> · Times shown in your local timezone</small>
     </div>
     <aside data-chart-ticket hidden aria-label="Chart trading">
      ${signedIn?'':'<p>Sign in to place fictional orders with virtual cash.</p><button type="button" class="primary" data-chart-signin>Sign in to trade</button>'}
     </aside>
     <details class="synthetic-chart-orders" open>
-     <summary>Orders on chart <span data-chart-pending-count></span></summary>
+    <summary>Orders on chart <span data-chart-pending-count></span></summary>
      <p data-chart-order-note>Sign in to see your practice orders on the chart.</p>
      <p data-chart-order-status role="status"></p>
      <div data-chart-orders></div>
@@ -100,6 +110,9 @@ async function syntheticTrading(versionAtOpen){
     <button class="outline" type="button" data-synthetic-register>Create an account</button></div>`}
  `
  const chart=find('.synthetic-chart'),plot=find('.synthetic-chart-plot')
+ const dragSurface=find('.synthetic-drag-surface')
+ const editor=find('.synthetic-target-editor')
+ const newTarget=editor?.elements.namedItem('amendedTarget')
  const chartStock=find('[data-synthetic-chart-stock]')
  const dialog=find('.synthetic-chart-fullscreen')
  const expand=find('[data-synthetic-expand]'),live=find('[data-synthetic-live]')
@@ -112,6 +125,7 @@ async function syntheticTrading(versionAtOpen){
  const form=find('[data-synthetic-form]')
  const money=syntheticAmount
  let book,submitting=false,bars=[],plotWidth=0
+ let drag,scale,edit,savingTarget=false
  const cancelling=new Set()
  const quoteCards=find('.synthetic-quotes')
  const orderButton=form?.querySelector('button[type="submit"]')
@@ -141,7 +155,7 @@ async function syntheticTrading(versionAtOpen){
   find('[data-chart-pending-count]').textContent=count?`· ${count} pending`:''
   if(signedIn)find('[data-chart-orders-link]').textContent=count?`Orders (${count})`:'Orders'
   find('[data-chart-order-note]').textContent=book
-   ?orders.length?'Filled orders are pinned to their fill price. Pending orders show their target. Select a fill to jump to its candle.':'No orders for this stock yet.'
+   ?orders.length?'Select a fill to jump to its candle. Drag a pending line in full screen to edit its target.':'No orders for this stock yet.'
    :'Sign in to see your practice orders on the chart.'
   find('[data-chart-orders]').innerHTML=orders.map(order=>{
    const text=order.state==='filled'?fillDetails(order):
@@ -149,7 +163,7 @@ async function syntheticTrading(versionAtOpen){
    const detail=`<b class="synthetic-marker-key ${orderType(order)}">${markerLabel(order)}</b><span><strong>${orderName(order)} · ${order.state}</strong><br>${text}</span>`
    return order.state==='filled'
     ?`<button type="button" class="outline" data-chart-order="${order.id}">${detail}</button>`
-    :`<div class="synthetic-marker-detail" data-chart-pending="${order.id}">${detail}${cancelButton(order)}</div>`
+    :`<div class="synthetic-marker-detail" data-chart-pending="${order.id}">${detail}<button type="button" class="outline synthetic-edit-price" data-edit-target="${order.id}">Edit price</button>${cancelButton(order)}</div>`
   }).join('')
  }
  function readCandle(index){
@@ -160,7 +174,7 @@ async function syntheticTrading(versionAtOpen){
   plot.querySelectorAll('[data-candle-minute]').forEach(el=>el.classList.toggle('selected',Number(el.dataset.candleMinute)===inspected))
  }
  function drawChart(){
-  if(!market||!isOpen()||tick===undefined)return
+  if(!market||!isOpen()||tick===undefined||drag)return
   const stock=market.stocks.find(s=>s.symbol===selected)
   if(!stock)return
   const end=orderTime===undefined?tick:Math.min(tick,orderTime+8)
@@ -169,9 +183,12 @@ async function syntheticTrading(versionAtOpen){
   const height=Math.max(180,Math.floor(plot.clientHeight)),right=64,span=width-right
   plotWidth=span
   const dx=span/bars.length,w=Math.min(24,dx*.62)
-  const low=Math.min(...bars.map(b=>b.low)),high=Math.max(...bars.map(b=>b.high))
+  const floor=Math.min(...bars.map(b=>b.low)),ceiling=Math.max(...bars.map(b=>b.high))
+  const padding=Math.max(100,Math.round((ceiling-floor)*.12))
+  const low=Math.max(1,floor-padding),high=ceiling+padding
   const topEdge=21,bottomEdge=height-32
   const y=value=>topEdge+(bottomEdge-topEdge)*(high-value)/(high-low||1)
+  scale={low,high,topEdge,bottomEdge,width,height,span}
   const guides=Array.from({length:4},(_,i)=>{
    const value=high-i*(high-low)/3,top=y(value)
    return `<path class="synthetic-grid" d="M0 ${top}H${span}"/><text x="${span+6}" y="${top+4}">${(value/100).toFixed(2)}</text>`
@@ -196,10 +213,26 @@ async function syntheticTrading(versionAtOpen){
    return `<g class="synthetic-order-marker ${orderType(order)}" data-marker-order="${order.id}" data-marker-state="pending">
     <title>${orderName(order)} ${order.side} pending at ${money(order.target)}${order.target!==bounded?' (outside chart range)':''}</title>
     <path class="synthetic-target-line" d="M0 ${position}H${span}"/>
-    <rect class="synthetic-pending-tag" x="${x-9}" y="${position-8}" width="18" height="16" rx="4"/>
-    <text x="${x}" y="${position+3.6}" text-anchor="middle">${markerLabel(order)}</text>
+    ${dialog.open?'':`<rect class="synthetic-pending-tag" x="${x-9}" y="${position-8}" width="18" height="16" rx="4"/>
+    <text x="${x}" y="${position+3.6}" text-anchor="middle">${markerLabel(order)}</text>`}
    </g>`
   }).join('')
+  // Keep a full-width drag area for isolated levels and split it when levels overlap.
+  const levels=pending.map(order=>({order,position:y(Math.max(low,Math.min(high,order.target)))}))
+   .sort((a,b)=>a.position-b.position)
+  const clusters=[]
+  for(const level of levels){
+   const cluster=clusters.at(-1)
+   if(!cluster||level.position-cluster.at(-1).position>=36)clusters.push([level])
+   else cluster.push(level)
+  }
+  dragSurface.innerHTML=dialog.open?clusters.map(cluster=>cluster.map(({order,position},index)=>{
+    const left=span*index/cluster.length,width=span/cluster.length
+    const label=`Edit ${orderName(order).toLowerCase()} ${order.side} target at ${money(order.target)}`
+    return `<button type="button" class="synthetic-drag-handle ${orderType(order)}" data-drag-target="${order.id}"
+     aria-label="${esc(label)}" style="left:${left}px;width:${width}px;top:${position}px">
+     <span>${markerLabel(order)} ${money(order.target)}</span></button>`
+   }).join('')).join(''):''
   const fills=orders.filter(order=>order.state==='filled'&&order.fill_tick>=bars[0].minute&&order.fill_tick<=end).map(order=>{
    const x=dx*(order.fill_tick-bars[0].minute+.5),position=y(order.price)
    const key=`${order.fill_tick}:${order.price}`
@@ -313,6 +346,7 @@ async function syntheticTrading(versionAtOpen){
  const refresh=()=>Promise.all([loadMarket(),loadOrders()])
  listen(find('[data-synthetic-refresh]'),'click',refresh)
  function selectChartStock(symbol){
+  discardTargetEdit()
   selected=chartStock.value=symbol
   if(form&&field('symbol').value!==symbol){
    field('symbol').value=symbol
@@ -332,6 +366,12 @@ async function syntheticTrading(versionAtOpen){
   plot.focus()
  })
  listen(find('[data-chart-orders]'),'click',event=>{
+  const editButton=event.target.closest('[data-edit-target]')
+  if(editButton){
+   const order=chartOrders().find(order=>order.id===Number(editButton.dataset.editTarget))
+   if(order)openTargetEditor(order,order.target,editButton)
+   return
+  }
   const row=event.target.closest('[data-chart-order]')
   if(!row)return
   const order=chartOrders().find(order=>order.id===Number(row.dataset.chartOrder))
@@ -343,6 +383,7 @@ async function syntheticTrading(versionAtOpen){
   plot.focus()
  })
  function restoreChart(){
+  discardTargetEdit()
   if(ticket)ticketHome.after(ticket)
   chartTicket.hidden=true
   chartHome.after(chart)
@@ -360,11 +401,102 @@ async function syntheticTrading(versionAtOpen){
   dialog.showModal()
   document.body.classList.add('synthetic-chart-expanded')
   expand.focus({preventScroll:true})
+  drawChart()
  })
  listen(dialog,'close',()=>{
   restoreChart()
+  drawChart()
   expand.focus({preventScroll:true})
  })
+ function discardTargetEdit(){
+  drag=edit=undefined
+  if(editor)editor.hidden=true
+ }
+ function openTargetEditor(order,target,control){
+  if(!editor||!dialog.open||savingTarget||order.state!=='pending'||cancelling.has(order.id))return
+  edit={id:order.id,original:order.target,control}
+  find('[data-target-edit-label]').textContent=`${order.symbol} ${orderName(order)} · Current ${money(order.target)}`
+  find('[data-target-edit-error]').textContent=''
+  newTarget.value=(target/100).toFixed(2)
+  editor.hidden=false
+  editor.querySelector('[type="submit"]').focus()
+ }
+ function startDrag(event){
+  const handle=event.target.closest('[data-drag-target]')
+  if(!handle||drag||!event.isPrimary||event.button!==0||savingTarget)return
+  const order=chartOrders().find(order=>order.id===Number(handle.dataset.dragTarget))
+  if(!order||cancelling.has(order.id))return
+  event.preventDefault()
+  const rect=plot.getBoundingClientRect()
+  drag={order,handle,scale,rect,pointer:event.pointerId,start:event.clientY,target:order.target,moved:false}
+  handle.setPointerCapture(event.pointerId)
+ }
+ function moveDrag(event){
+  if(!drag||drag.pointer!==event.pointerId)return
+  if(!drag.moved&&Math.abs(event.clientY-drag.start)<4)return
+  event.preventDefault()
+  drag.moved=true
+  const {height,topEdge,bottomEdge,high,low}=drag.scale
+  const position=(event.clientY-drag.rect.top)*height/drag.rect.height
+  const y=Math.max(topEdge,Math.min(bottomEdge,position))
+  drag.target=Math.round(high-(y-topEdge)*(high-low)/(bottomEdge-topEdge))
+  drag.handle.style.top=y+'px'
+  drag.handle.classList.add('is-dragging')
+  drag.handle.querySelector('span').textContent=markerLabel(drag.order)+' '+money(drag.target)
+ }
+ function endDrag(event){
+  if(!drag||drag.pointer!==event.pointerId)return
+  const current=drag
+  drag=undefined
+  drawChart()
+  if(event.type==='pointerup')openTargetEditor(current.order,current.target,current.handle)
+ }
+ listen(dragSurface,'pointerdown',startDrag)
+ listen(dragSurface,'pointermove',moveDrag)
+ listen(dragSurface,'pointerup',endDrag)
+ listen(dragSurface,'pointercancel',endDrag)
+ listen(dragSurface,'lostpointercapture',endDrag)
+ listen(dragSurface,'click',event=>{
+  if(event.detail!==0)return
+  const handle=event.target.closest('[data-drag-target]')
+  const order=handle&&chartOrders().find(order=>order.id===Number(handle.dataset.dragTarget))
+  if(order)openTargetEditor(order,order.target,handle)
+ })
+ if(editor){
+  function closeEditor(){
+   const control=edit?.control
+   discardTargetEdit()
+   if(control?.isConnected)control.focus({preventScroll:true})
+   else plot.focus({preventScroll:true})
+  }
+  listen(find('[data-target-edit-discard]'),'click',closeEditor)
+  listen(editor,'submit',async event=>{
+   event.preventDefault()
+   if(!edit||savingTarget)return
+   const draft=edit
+   const target=Math.round(Number(newTarget.value)*100)
+   const submit=editor.querySelector('[type="submit"]')
+   const errorMessage=find('[data-target-edit-error]')
+   savingTarget=true
+   submit.disabled=true
+   errorMessage.textContent=''
+   try{
+    await accountRequest('/synthetic/orders/'+draft.id,{target,expected_target:draft.original},'PATCH')
+    if(isOpen())await loadOrders()
+    if(edit===draft)closeEditor()
+    if(isOpen())find('[data-chart-order-status]').textContent='Practice order price updated.'
+   }catch(error){
+    if(error.status===409&&isOpen()){
+     if(edit===draft)closeEditor()
+     await loadOrders()
+     find('[data-chart-order-status]').textContent=error.message
+    }else if(edit===draft)errorMessage.textContent=error.message
+   }finally{
+    savingTarget=false
+    submit.disabled=false
+   }
+  })
+ }
  if(signedIn)listen(find('[data-chart-orders-link]'),'click',()=>{
   chartOrderSummary.parentElement.open=true
   chartOrderSummary.focus()
