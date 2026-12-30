@@ -17,6 +17,7 @@ async function syntheticTrading(versionAtOpen){
  stopSyntheticTrading()
  const events=new AbortController()
  let timer,market,tick,anchor,selected,inspected,marketRequest=0,bookRequest=0,lastResume=0
+ let orderTime,highlightedOrder
  const shell=document.createElement('section')
  shell.className='card full synthetic-market'
  page.replaceChildren(shell)
@@ -37,12 +38,22 @@ async function syntheticTrading(versionAtOpen){
   <section class="synthetic-chart" hidden>
    <div class="synthetic-toolbar">
     <div><h3>Fictional candlestick chart</h3><p>One candle per minute. Select a candle to inspect its prices.</p></div>
-    <label>Chart stock <select data-synthetic-chart-stock></select></label>
+    <div class="synthetic-chart-controls">
+     <label>Chart stock <select data-synthetic-chart-stock></select></label>
+     <button type="button" class="outline" data-synthetic-live hidden>Back to live</button>
+     <button type="button" class="outline" data-synthetic-expand aria-expanded="false">Full screen</button>
+    </div>
    </div>
    <svg role="img" tabindex="0" class="synthetic-chart-plot"></svg>
    <p class="synthetic-ohlc"></p>
    <small><span class="synthetic-up">▲ Up or flat</span> · <span class="synthetic-down">▼ Down</span> · Times shown in your local timezone</small>
+   <details class="synthetic-chart-orders" open>
+    <summary>Orders on chart</summary>
+    <p data-chart-order-note>Sign in to see your practice orders on the chart.</p>
+    <div data-chart-orders></div>
+   </details>
   </section>
+  <dialog class="synthetic-chart-fullscreen" aria-label="Full-screen fictional candlestick chart"></dialog>
   ${signedIn?`
    <section class="synthetic-fills" aria-label="Recent fills">
     <h3>Recent fills</h3>
@@ -74,6 +85,10 @@ async function syntheticTrading(versionAtOpen){
  `
  const chart=find('.synthetic-chart'),plot=find('.synthetic-chart-plot')
  const chartStock=find('[data-synthetic-chart-stock]')
+ const dialog=find('.synthetic-chart-fullscreen')
+ const expand=find('[data-synthetic-expand]'),live=find('[data-synthetic-live]')
+ const chartHome=document.createComment('Inline chart position')
+ chart.before(chartHome)
  const form=find('[data-synthetic-form]')
  const money=syntheticAmount
  let book,submitting=false,bars=[],plotWidth=0
@@ -82,6 +97,30 @@ async function syntheticTrading(versionAtOpen){
  const field=name=>form.elements.namedItem(name)
  const options=stocks=>stocks.map(s=>`<option value="${esc(s.symbol)}">${esc(s.symbol)}</option>`).join('')
  const time=minute=>syntheticTime.format(new Date(minute*60000))
+ const orderType=order=>order.kind==='market'?order.side:order.kind
+ const orderName=order=>order.kind==='market'?(order.side==='buy'?'Buy':'Sell'):syntheticOrderTypes[order.kind]
+ const markerLabel=order=>({buy:'B',sell:'S',limit:'L',stop:'SL'})[orderType(order)]
+ function chartOrders(){
+  const orders=new Map()
+  for(const order of [...(book?.orders||[]),...(book?.recent_fills||[])]){
+   if(order.symbol===selected&&order.state!=='cancelled')orders.set(order.id,order)
+  }
+  return [...orders.values()]
+ }
+ function showChartOrders(){
+  const orders=chartOrders()
+  find('[data-chart-order-note]').textContent=book
+   ?orders.length?'Filled orders are pinned to their fill price. Pending orders show their target. Select a fill to jump to its candle.':'No orders for this stock yet.'
+   :'Sign in to see your practice orders on the chart.'
+  find('[data-chart-orders]').innerHTML=orders.map(order=>{
+   const text=order.state==='filled'?fillDetails(order):
+    `${order.side==='buy'?'Buy':'Sell'} ${order.qty} · Target ${money(order.target)}`
+   const detail=`<b class="synthetic-marker-key ${orderType(order)}">${markerLabel(order)}</b><span><strong>${orderName(order)} · ${order.state}</strong><br>${text}</span>`
+   return order.state==='filled'
+    ?`<button type="button" class="outline" data-chart-order="${order.id}">${detail}</button>`
+    :`<div class="synthetic-marker-detail">${detail}</div>`
+  }).join('')
+ }
  function readCandle(index){
   const candle=bars[Math.max(0,Math.min(bars.length-1,index))]
   if(!candle)return
@@ -93,13 +132,15 @@ async function syntheticTrading(versionAtOpen){
   if(!market||!isOpen()||tick===undefined)return
   const stock=market.stocks.find(s=>s.symbol===selected)
   if(!stock)return
-  bars=syntheticCandles(stock.cycle,tick)
-  const width=Math.max(245,Math.floor(plot.clientWidth))
-  const height=190,right=64,span=width-right
+  const end=orderTime===undefined?tick:Math.min(tick,orderTime+8)
+  bars=syntheticCandles(stock.cycle,end)
+  const width=Math.max(220,Math.floor(plot.clientWidth))
+  const height=Math.max(180,Math.floor(plot.clientHeight)),right=64,span=width-right
   plotWidth=span
   const dx=span/bars.length,w=Math.min(24,dx*.62)
   const low=Math.min(...bars.map(b=>b.low)),high=Math.max(...bars.map(b=>b.high))
-  const y=value=>12+149*(high-value)/(high-low||1)
+  const topEdge=21,bottomEdge=height-32
+  const y=value=>topEdge+(bottomEdge-topEdge)*(high-value)/(high-low||1)
   const guides=Array.from({length:4},(_,i)=>{
    const value=high-i*(high-low)/3,top=y(value)
    return `<path class="synthetic-grid" d="M0 ${top}H${span}"/><text x="${span+6}" y="${top+4}">${(value/100).toFixed(2)}</text>`
@@ -107,16 +148,43 @@ async function syntheticTrading(versionAtOpen){
   const candles=bars.map(({minute,open,high,low,close},i)=>{
    const x=dx*(i+.5)
    return `<g data-candle-minute="${minute}" class="${close>=open?'synthetic-up':'synthetic-down'}">
-    <rect class="synthetic-cursor" x="${x-dx/2}" y="9" width="${dx}" height="154"/>
+    <rect class="synthetic-cursor" x="${x-dx/2}" y="${topEdge-3}" width="${dx}" height="${bottomEdge-topEdge+6}"/>
     <path d="M${x} ${y(high)}V${y(low)}"/>
     <rect class="synthetic-body" x="${x-w/2}" y="${Math.min(y(open),y(close))}" width="${w}" height="${Math.max(1.5,Math.abs(y(open)-y(close)))}"/>
    </g>`
   }).join('')
   plot.setAttribute('viewBox',`0 0 ${width} ${height}`)
   plot.setAttribute('aria-label',`${stock.symbol} fictional candlestick chart. Use Left and Right arrows to inspect candles.`)
-  plot.innerHTML=guides+candles+`<text x="0" y="183">${time(bars[0].minute)}</text>
-   <text x="${span/2}" y="183" text-anchor="middle">${time(bars[9].minute)}</text>
-   <text x="${span}" y="183" text-anchor="end">${time(tick)}</text>`
+  const overlaps=new Map()
+  const orders=chartOrders()
+  const pending=orderTime===undefined?orders.filter(order=>order.state==='pending'):[]
+  const targets=pending.map((order,index)=>{
+   const bounded=Math.max(low,Math.min(high,order.target))
+   const position=y(bounded)
+   const x=(span-20)*(index+.5)/pending.length+10
+   return `<g class="synthetic-order-marker ${orderType(order)}" data-marker-order="${order.id}" data-marker-state="pending">
+    <title>${orderName(order)} ${order.side} pending at ${money(order.target)}${order.target!==bounded?' (outside chart range)':''}</title>
+    <path class="synthetic-target-line" d="M0 ${position}H${span}"/>
+    <rect class="synthetic-pending-tag" x="${x-9}" y="${position-8}" width="18" height="16" rx="4"/>
+    <text x="${x}" y="${position+3.6}" text-anchor="middle">${markerLabel(order)}</text>
+   </g>`
+  }).join('')
+  const fills=orders.filter(order=>order.state==='filled'&&order.fill_tick>=bars[0].minute&&order.fill_tick<=end).map(order=>{
+   const x=dx*(order.fill_tick-bars[0].minute+.5),position=y(order.price)
+   const key=`${order.fill_tick}:${order.price}`
+   const offset=overlaps.get(key)||0
+   overlaps.set(key,offset+1)
+   const badgeY=Math.max(11,Math.min(height-40,position+(position<height/2?1:-1)*(16+offset*19)))
+   return `<g class="synthetic-order-marker ${orderType(order)} ${highlightedOrder===order.id?'active':''}" data-marker-order="${order.id}" data-marker-state="filled">
+    <title>${orderName(order)} ${order.side} filled at ${money(order.price)}</title>
+    <path d="M${x} ${position}V${badgeY}"/><circle cx="${x}" cy="${position}" r="3"/>
+    <rect x="${x-9}" y="${badgeY-8}" width="18" height="16" rx="4"/>
+    <text x="${x}" y="${badgeY+3.6}" text-anchor="middle">${markerLabel(order)}</text>
+   </g>`
+  }).join('')
+  plot.innerHTML=guides+candles+targets+fills+`<text x="0" y="${height-7}">${time(bars[0].minute)}</text>
+   <text x="${span/2}" y="${height-7}" text-anchor="middle">${time(bars[9].minute)}</text>
+   <text x="${span}" y="${height-7}" text-anchor="end">${time(end)}</text>`
   readCandle(inspected===undefined?bars.length-1:inspected-bars[0].minute)
  }
  function updatePrices(){
@@ -157,6 +225,7 @@ async function syntheticTrading(versionAtOpen){
    tick=undefined
    updatePrices()
    showHoldings()
+   showChartOrders()
    updateSubmit()
   }catch(error){
    if(isOpen()&&request===marketRequest)find('[data-synthetic-market-status]').textContent=error.message
@@ -197,6 +266,8 @@ async function syntheticTrading(versionAtOpen){
      ${order.state==='filled'?`<span>${fillDetails(order)}</span>`:''}</div>
      ${order.state==='pending'?`<button type="button" class="outline" data-synthetic-cancel="${order.id}">Cancel</button>`:''}</li>`).join('')}</ul>`:'<p>No practice orders yet.</p>'
    showHoldings()
+   showChartOrders()
+   drawChart()
    updateSubmit()
   }catch(error){
    if(isOpen()&&request===bookRequest){
@@ -212,8 +283,46 @@ async function syntheticTrading(versionAtOpen){
  listen(find('[data-synthetic-refresh]'),'click',refresh)
  listen(chartStock,'change',()=>{
   selected=chartStock.value
-  inspected=undefined
+  orderTime=highlightedOrder=inspected=undefined
+  live.hidden=true
+  showChartOrders()
   drawChart()
+ })
+ listen(live,'click',()=>{
+  orderTime=highlightedOrder=inspected=undefined
+  live.hidden=true
+  drawChart()
+  plot.focus()
+ })
+ listen(find('[data-chart-orders]'),'click',event=>{
+  const row=event.target.closest('[data-chart-order]')
+  if(!row)return
+  const order=chartOrders().find(order=>order.id===Number(row.dataset.chartOrder))
+  if(!order||order.fill_tick==null)return
+  orderTime=inspected=order.fill_tick
+  highlightedOrder=order.id
+  live.hidden=false
+  drawChart()
+  plot.focus()
+ })
+ function restoreChart(){
+  chartHome.after(chart)
+  expand.textContent='Full screen'
+  expand.setAttribute('aria-expanded','false')
+  document.body.classList.remove('synthetic-chart-expanded')
+ }
+ listen(expand,'click',()=>{
+  if(dialog.open){dialog.close();return}
+  dialog.append(chart)
+  expand.textContent='Exit full screen'
+  expand.setAttribute('aria-expanded','true')
+  dialog.showModal()
+  document.body.classList.add('synthetic-chart-expanded')
+  expand.focus({preventScroll:true})
+ })
+ listen(dialog,'close',()=>{
+  restoreChart()
+  expand.focus({preventScroll:true})
  })
  const inspectPointer=event=>{
   if(event.type==='pointermove'&&event.pointerType==='touch')return
@@ -231,6 +340,8 @@ async function syntheticTrading(versionAtOpen){
  observer.observe(chart)
  stopSyntheticTrading=()=>{
   clearTimeout(timer)
+  if(dialog.open)dialog.close()
+  restoreChart()
   events.abort()
   observer.disconnect()
  }

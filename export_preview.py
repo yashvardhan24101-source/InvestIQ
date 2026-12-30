@@ -1,6 +1,20 @@
 """Create a small read-only preview of selected historical facts, without user tables."""
-import sqlite3, json, pathlib
+import sqlite3, json, pathlib, os, sys
 root=pathlib.Path(__file__).resolve().parent
+
+def export_startup():
+    os.environ['INVESTIQ_PREVIEW'] = '1'
+    os.environ['INVESTIQ_ENABLE_CLOUD_ACCOUNTS'] = '0'
+    from server import dashboard
+    snapshot = dashboard()
+    snapshot['synthetic'] = True
+    target = root / 'web' / 'dashboard-startup.json'
+    target.write_bytes((json.dumps(snapshot, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8'))
+
+if '--startup-only' in sys.argv:
+    export_startup()
+    raise SystemExit
+
 src=sqlite3.connect((root/'investiq.sqlite').as_uri()+'?mode=ro',uri=True)
 out=sqlite3.connect(root/'api'/'market.db3')
 src.row_factory=sqlite3.Row
@@ -24,3 +38,4 @@ with out:
     out.execute('delete from metadata')
     out.execute('insert into metadata values (?)',(json.loads((root/'status.json').read_text())['utc'],))
 out.execute('vacuum')
+export_startup()

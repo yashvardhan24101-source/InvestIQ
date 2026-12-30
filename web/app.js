@@ -27,6 +27,7 @@ const day=x=>new Date(x+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',m
 const pct=n=>'<span class="pct '+(n<0?'red':'')+'">'+(n<0?'↘ ':n>0?'↗ ':'– ')+Math.abs(n).toFixed(2)+'%</span>'
 const prompts=['Why is my Groww SIP missing after debit?','What is a mutual fund expense ratio?','How do I spot a fake trading app?']
 let data, chart=[],code='122639',period=6,losers=false,view,version=0
+let accountReady
 let watch=JSON.parse(localStorage.getItem('iq-watch')||'[]')
 async function api(url,input){
  const response=await fetch('/api/'+url,input?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}:{})
@@ -244,6 +245,10 @@ async function renderScreen(){
  const titles={overview:'Market overview',funds:'Fund explorer',tools:'Calculators',saved:'Watchlist',analyze:'Document analyzer',xray:'Portfolio X-Ray',chat:'Ask InvestIQ',library:'My library',alerts:'Alerts'}
  Object.assign(titles,{signin:'Sign in',register:'Create an account'})
  view=location.hash.slice(1)
+ if(view&&!['overview','dashboard','toolkit'].includes(view)){
+  await accountReady
+  if(current!==version)return
+ }
  const intro=!view||view==='overview'
  if(view==='dashboard'||view==='toolkit')view='overview'
  document.body.classList.toggle('landing',intro)
@@ -287,6 +292,14 @@ async function renderScreen(){
   const trading=view==='trading'
   page.innerHTML='<section class="card full"><h2>'+(trading?'Paper trading':'Personal accounts')+' · Local app</h2><p>Use the local edition for Google sign-in, private records, live quotes and background paper orders. The public preview uses a historical snapshot.</p><div class="choices"><a class="primary" href="#dashboard">Dashboard</a><a class="outline" href="https://github.com/yashvardhan24101-source/InvestIQ#quick-start">Get the local app</a></div></section>'
   return
+ }
+ if(['xray','analyze','compare'].includes(view)&&!disclosures){
+  try{disclosures=await api('disclosures')}
+  catch(error){
+   if(current===version)page.innerHTML='<p>Could not load fund disclosures. <button onclick="render()">Retry</button></p>'
+   return
+  }
+  if(current!==version)return
  }
  if(await journey(current)||current!==version)return
  if(['library','alerts'].includes(view))return personalPage()
@@ -427,12 +440,17 @@ $('sources').onclick=()=>show('Data sources',`<p>Last local refresh · ${new Dat
 window.addEventListener('resize',()=>{if(chart.length)draw()})
 async function init(){
  try{
-  ;[data,disclosures]=await Promise.all([api('dashboard'),api('disclosures'),loadAccount()])
+  accountReady=loadAccount().then(syncWorkspace).catch(()=>{})
+  const hosted=location.hostname==='investiq-zeta-flame.vercel.app'
+  data=await (hosted?fetch('/dashboard-startup.json').then(response=>{
+   if(!response.ok)throw Error('Dashboard snapshot unavailable')
+   return response.json()
+  }).catch(()=>api('dashboard')):api('dashboard'))
+  api('disclosures').then(result=>{disclosures=result}).catch(()=>{})
   if(data.preview&&!data.synthetic){
    $('account').textContent='Local app'
    document.title='InvestIQ preview'
   }
-  syncWorkspace()
   window.onhashchange=transitionWorkspace
   await render()
  }catch(err){page.innerHTML='<p>Could not load the dashboard. <button onclick="init()">Retry</button></p>'}
