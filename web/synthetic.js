@@ -102,7 +102,10 @@ async function syntheticTrading(versionAtOpen){
  const markerLabel=order=>({buy:'B',sell:'S',limit:'L',stop:'SL'})[orderType(order)]
  function chartOrders(){
   const orders=new Map()
-  for(const order of [...(book?.orders||[]),...(book?.recent_fills||[])]){
+  for(const fill of book?.recent_fills||[]){
+   if(fill.symbol===selected)orders.set(fill.id,{...fill,state:'filled'})
+  }
+  for(const order of book?.orders||[]){
    if(order.symbol===selected&&order.state!=='cancelled')orders.set(order.id,order)
   }
   return [...orders.values()]
