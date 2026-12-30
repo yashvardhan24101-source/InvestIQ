@@ -56,3 +56,29 @@ body.synthetic-chart-expanded { overflow:hidden; }
 .bootstrap-shell { min-height:12rem; }
 .bootstrap-shell h2 { margin-bottom:.5rem; }
 .bootstrap-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
+
+.synthetic-chart-orders-link, .synthetic-order-shortcuts, .synthetic-use-candle { display:none; }
+.synthetic-chart-fullscreen .synthetic-chart-orders-link, .synthetic-chart-fullscreen .synthetic-use-candle:not([hidden]) { display:inline-flex; align-items:center; }
+.synthetic-chart-fullscreen .synthetic-order-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; margin:.65rem 0 .8rem; }
+.synthetic-order-shortcuts button { min-height:2.75rem; }
+.synthetic-order-shortcuts button[aria-pressed="true"] { background:#e0eadf; color:#19462e; border-color:#96b49b; font-weight:650; }
+.synthetic-chart-display, [data-chart-ticket] { min-width:0; }
+.synthetic-chart-fullscreen [data-chart-ticket]:not([hidden]) { margin:.85rem 0; padding:1rem; border:1px solid #d9ddd4; border-radius:.85rem; background:white; }
+.synthetic-chart-fullscreen .synthetic-ticket form { display:grid; gap:.65rem; }
+.synthetic-chart-fullscreen .synthetic-ticket label { display:grid; gap:.25rem; }
+.synthetic-chart-fullscreen .synthetic-ticket label[hidden] { display:none; }
+.synthetic-chart-fullscreen .synthetic-ticket input,
+.synthetic-chart-fullscreen .synthetic-ticket select { width:100%; min-height:2.75rem; font-size:16px; }
+.synthetic-chart-fullscreen .synthetic-ticket form button { min-height:2.75rem; }
+.synthetic-marker-detail button { min-height:2.75rem; flex-shrink:0; }
+.synthetic-chart-fullscreen rect.synthetic-pending-tag { cursor:pointer; }
+.synthetic-chart-fullscreen .synthetic-order-marker[data-marker-state="pending"] text { pointer-events:none; }
+@media (min-width: 940px) {
+ .synthetic-chart-fullscreen .synthetic-chart-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(285px,340px); grid-template-rows:auto 1fr; align-items:start; column-gap:1.2rem; }
+ .synthetic-chart-fullscreen [data-chart-ticket] { grid-column:2; grid-row:1 / span 2; }
+ .synthetic-chart-fullscreen .synthetic-chart-orders { grid-column:1; }
+}
+@media (max-width: 939px) {
+ .synthetic-chart-fullscreen .synthetic-chart-plot { height:clamp(190px,35dvh,360px); }
+ .synthetic-chart-fullscreen [data-chart-orders] { max-height:none; overflow:visible; }
+}

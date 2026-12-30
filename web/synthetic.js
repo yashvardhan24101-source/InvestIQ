@@ -41,17 +41,26 @@ async function syntheticTrading(versionAtOpen){
     <div class="synthetic-chart-controls">
      <label>Chart stock <select data-synthetic-chart-stock></select></label>
      <button type="button" class="outline" data-synthetic-live hidden>Back to live</button>
+     ${signedIn?'<button type="button" class="outline synthetic-chart-orders-link" data-chart-orders-link>Orders</button>':''}
      <button type="button" class="outline" data-synthetic-expand aria-expanded="false">Full screen</button>
     </div>
    </div>
-   <svg role="img" tabindex="0" class="synthetic-chart-plot"></svg>
-   <p class="synthetic-ohlc"></p>
-   <small><span class="synthetic-up">▲ Up or flat</span> · <span class="synthetic-down">▼ Down</span> · Times shown in your local timezone</small>
-   <details class="synthetic-chart-orders" open>
-    <summary>Orders on chart</summary>
-    <p data-chart-order-note>Sign in to see your practice orders on the chart.</p>
-    <div data-chart-orders></div>
-   </details>
+   <div class="synthetic-chart-workspace">
+    <div class="synthetic-chart-display">
+     <svg role="img" tabindex="0" class="synthetic-chart-plot"></svg>
+     <p class="synthetic-ohlc"></p>
+     <small><span class="synthetic-up">▲ Up or flat</span> · <span class="synthetic-down">▼ Down</span> · Times shown in your local timezone</small>
+    </div>
+    <aside data-chart-ticket hidden aria-label="Chart trading">
+     ${signedIn?'':'<p>Sign in to place fictional orders with virtual cash.</p><button type="button" class="primary" data-chart-signin>Sign in to trade</button>'}
+    </aside>
+    <details class="synthetic-chart-orders" open>
+     <summary>Orders on chart <span data-chart-pending-count></span></summary>
+     <p data-chart-order-note>Sign in to see your practice orders on the chart.</p>
+     <p data-chart-order-status role="status"></p>
+     <div data-chart-orders></div>
+    </details>
+   </div>
   </section>
   <dialog class="synthetic-chart-fullscreen" aria-label="Full-screen fictional candlestick chart"></dialog>
   ${signedIn?`
@@ -60,15 +69,22 @@ async function syntheticTrading(versionAtOpen){
     <div data-synthetic-fills>Loading completed orders…</div>
    </section>
    <div class="synthetic-panels">
-    <section>
+    <section class="synthetic-ticket">
      <h3>Place a practice order</h3>
      <p data-synthetic-cash>Loading virtual balance…</p>
+     <div class="synthetic-order-shortcuts" aria-label="Chart order shortcuts">
+      <button type="button" class="outline" data-order-mode="buy">Buy</button>
+      <button type="button" class="outline" data-order-mode="sell">Sell</button>
+      <button type="button" class="outline" data-order-mode="limit">Limit</button>
+      <button type="button" class="outline" data-order-mode="stop">Stop loss</button>
+     </div>
      <form data-synthetic-form>
       <label>Fictional stock<select name="symbol" required></select></label>
       <label>Order type<select name="kind"><option value="market">Market</option><option value="limit">Limit</option><option value="stop">Stop loss</option></select></label>
       <label>Side<select name="side"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
       <label>Shares<input name="qty" type="number" min="1" max="1000" step="1" value="1" required></label>
       <label data-synthetic-target hidden>Target price (₹)<input name="target" type="number" min="0.01" max="1000000" step="0.01"></label>
+      <button type="button" class="outline synthetic-use-candle" hidden>Use selected candle close</button>
       <button class="primary" type="submit" disabled>Place practice order</button>
       <p data-synthetic-message role="status"></p>
      </form>
@@ -87,11 +103,16 @@ async function syntheticTrading(versionAtOpen){
  const chartStock=find('[data-synthetic-chart-stock]')
  const dialog=find('.synthetic-chart-fullscreen')
  const expand=find('[data-synthetic-expand]'),live=find('[data-synthetic-live]')
+ const chartOrderSummary=find('.synthetic-chart-orders summary')
  const chartHome=document.createComment('Inline chart position')
  chart.before(chartHome)
+ const ticket=find('.synthetic-ticket'),chartTicket=find('[data-chart-ticket]')
+ const ticketHome=document.createComment('Inline order ticket position')
+ ticket?.before(ticketHome)
  const form=find('[data-synthetic-form]')
  const money=syntheticAmount
  let book,submitting=false,bars=[],plotWidth=0
+ const cancelling=new Set()
  const quoteCards=find('.synthetic-quotes')
  const orderButton=form?.querySelector('button[type="submit"]')
  const field=name=>form.elements.namedItem(name)
@@ -100,6 +121,10 @@ async function syntheticTrading(versionAtOpen){
  const orderType=order=>order.kind==='market'?order.side:order.kind
  const orderName=order=>order.kind==='market'?(order.side==='buy'?'Buy':'Sell'):syntheticOrderTypes[order.kind]
  const markerLabel=order=>({buy:'B',sell:'S',limit:'L',stop:'SL'})[orderType(order)]
+ function cancelButton(order){
+  const action=`Cancel ${orderName(order).toLowerCase()} ${order.side} for ${order.symbol}`
+  return `<button type="button" class="outline" aria-label="${esc(action)}" data-synthetic-cancel="${order.id}" ${cancelling.has(order.id)?'disabled':''}>${cancelling.has(order.id)?'Cancelling…':'Cancel'}</button>`
+ }
  function chartOrders(){
   const orders=new Map()
   for(const fill of book?.recent_fills||[]){
@@ -112,6 +137,9 @@ async function syntheticTrading(versionAtOpen){
  }
  function showChartOrders(){
   const orders=chartOrders()
+  const count=orders.filter(order=>order.state==='pending').length
+  find('[data-chart-pending-count]').textContent=count?`· ${count} pending`:''
+  if(signedIn)find('[data-chart-orders-link]').textContent=count?`Orders (${count})`:'Orders'
   find('[data-chart-order-note]').textContent=book
    ?orders.length?'Filled orders are pinned to their fill price. Pending orders show their target. Select a fill to jump to its candle.':'No orders for this stock yet.'
    :'Sign in to see your practice orders on the chart.'
@@ -121,7 +149,7 @@ async function syntheticTrading(versionAtOpen){
    const detail=`<b class="synthetic-marker-key ${orderType(order)}">${markerLabel(order)}</b><span><strong>${orderName(order)} · ${order.state}</strong><br>${text}</span>`
    return order.state==='filled'
     ?`<button type="button" class="outline" data-chart-order="${order.id}">${detail}</button>`
-    :`<div class="synthetic-marker-detail">${detail}</div>`
+    :`<div class="synthetic-marker-detail" data-chart-pending="${order.id}">${detail}${cancelButton(order)}</div>`
   }).join('')
  }
  function readCandle(index){
@@ -267,7 +295,7 @@ async function syntheticTrading(versionAtOpen){
     <li><div><strong>${esc(order.symbol)} · ${syntheticOrderTypes[order.kind]}</strong>
      <span>${order.side==='buy'?'Buy':'Sell'} ${order.qty} · ${order.state}${order.target?' · Target '+money(order.target):''}</span>
      ${order.state==='filled'?`<span>${fillDetails(order)}</span>`:''}</div>
-     ${order.state==='pending'?`<button type="button" class="outline" data-synthetic-cancel="${order.id}">Cancel</button>`:''}</li>`).join('')}</ul>`:'<p>No practice orders yet.</p>'
+     ${order.state==='pending'?cancelButton(order):''}</li>`).join('')}</ul>`:'<p>No practice orders yet.</p>'
    showHoldings()
    showChartOrders()
    drawChart()
@@ -284,17 +312,23 @@ async function syntheticTrading(versionAtOpen){
  }
  const refresh=()=>Promise.all([loadMarket(),loadOrders()])
  listen(find('[data-synthetic-refresh]'),'click',refresh)
- listen(chartStock,'change',()=>{
-  selected=chartStock.value
-  orderTime=highlightedOrder=inspected=undefined
-  live.hidden=true
+ function selectChartStock(symbol){
+  selected=chartStock.value=symbol
+  if(form&&field('symbol').value!==symbol){
+   field('symbol').value=symbol
+   form.dispatchEvent(new Event('input'))
+  }
+  resumeLiveChart()
   showChartOrders()
-  drawChart()
- })
- listen(live,'click',()=>{
+ }
+ listen(chartStock,'change',()=>selectChartStock(chartStock.value))
+ function resumeLiveChart(){
   orderTime=highlightedOrder=inspected=undefined
   live.hidden=true
   drawChart()
+ }
+ listen(live,'click',()=>{
+  resumeLiveChart()
   plot.focus()
  })
  listen(find('[data-chart-orders]'),'click',event=>{
@@ -309,6 +343,8 @@ async function syntheticTrading(versionAtOpen){
   plot.focus()
  })
  function restoreChart(){
+  if(ticket)ticketHome.after(ticket)
+  chartTicket.hidden=true
   chartHome.after(chart)
   expand.textContent='Full screen'
   expand.setAttribute('aria-expanded','false')
@@ -317,6 +353,8 @@ async function syntheticTrading(versionAtOpen){
  listen(expand,'click',()=>{
   if(dialog.open){dialog.close();return}
   dialog.append(chart)
+  if(ticket)chartTicket.append(ticket)
+  chartTicket.hidden=false
   expand.textContent='Exit full screen'
   expand.setAttribute('aria-expanded','true')
   dialog.showModal()
@@ -326,6 +364,19 @@ async function syntheticTrading(versionAtOpen){
  listen(dialog,'close',()=>{
   restoreChart()
   expand.focus({preventScroll:true})
+ })
+ if(signedIn)listen(find('[data-chart-orders-link]'),'click',()=>{
+  chartOrderSummary.parentElement.open=true
+  chartOrderSummary.focus()
+ })
+ listen(plot,'click',event=>{
+  const marker=event.target.closest('[data-marker-state="pending"]')
+  if(!marker||!dialog.open)return
+  const row=find(`[data-chart-pending="${marker.dataset.markerOrder}"]`)
+  if(row){
+   row.closest('details').open=true
+   row.querySelector('button').focus()
+  }
  })
  const inspectPointer=event=>{
   if(event.type==='pointermove'&&event.pointerType==='touch')return
@@ -340,7 +391,7 @@ async function syntheticTrading(versionAtOpen){
   readCandle(inspected-bars[0].minute+(event.key==='ArrowLeft'?-1:1))
  })
  const observer=new ResizeObserver(drawChart)
- observer.observe(chart)
+ observer.observe(plot)
  stopSyntheticTrading=()=>{
   clearTimeout(timer)
   if(dialog.open)dialog.close()
@@ -363,21 +414,50 @@ async function syntheticTrading(versionAtOpen){
  listen(window,'pageshow',event=>{if(event.persisted)resume()})
  listen(window,'online',resume)
  if(!signedIn){
+  listen(find('[data-chart-signin]'),'click',()=>{
+   dialog.close()
+   signIn()
+  })
   listen(find('[data-synthetic-signin]'),'click',()=>signIn())
   listen(find('[data-synthetic-register]'),'click',()=>signIn(true))
  }else{
   const amount=field('target')
+  const useCandle=form.querySelector('.synthetic-use-candle')
+  const shortcuts=[...ticket.querySelectorAll('[data-order-mode]')]
   const updateFields=()=>{
    const kind=field('kind').value
    if(kind==='stop')field('side').value='sell'
    field('side').disabled=kind==='stop'
    amount.closest('label').hidden=kind==='market'
    amount.required=kind!=='market'
+   useCandle.hidden=kind==='market'
+   const mode=kind==='market'?field('side').value:kind
+   shortcuts.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.orderMode===mode)))
   }
   listen(field('kind'),'change',updateFields)
+  listen(field('side'),'change',updateFields)
+  listen(field('symbol'),'change',()=>selectChartStock(field('symbol').value))
   updateFields()
   let requestId=crypto.randomUUID()
   listen(form,'input',()=>{requestId=crypto.randomUUID()})
+  for(const button of shortcuts){
+   listen(button,'click',()=>{
+    const mode=button.dataset.orderMode
+    field('kind').value=mode==='buy'||mode==='sell'?'market':mode
+    if(mode==='buy'||mode==='sell')field('side').value=mode
+    else if(mode==='limit')field('side').value='buy'
+    updateFields()
+    form.dispatchEvent(new Event('input'))
+    ;(amount.required?amount:field('qty')).focus()
+   })
+  }
+  listen(useCandle,'click',()=>{
+   const candle=bars.find(item=>item.minute===inspected)
+   if(!candle)return
+   amount.value=(candle.close/100).toFixed(2)
+   form.dispatchEvent(new Event('input'))
+   amount.focus()
+  })
   listen(form,'submit',async event=>{
    event.preventDefault()
    if(orderButton.disabled)return
@@ -394,21 +474,38 @@ async function syntheticTrading(versionAtOpen){
     requestId=crypto.randomUUID()
     if(isOpen()){
      message.textContent=order.state==='filled'?'Practice order filled.':'Practice order queued.'
+     if(dialog.open)resumeLiveChart()
      await loadOrders()
     }
    }catch(error){message.textContent=error.message}
    finally{submitting=false;updateSubmit()}
   })
-  listen(find('[data-synthetic-orders]'),'click',async event=>{
+  listen(shell,'click',async event=>{
    const button=event.target.closest('[data-synthetic-cancel]')
    if(!button||button.disabled)return
+   const id=Number(button.dataset.syntheticCancel)
+   if(cancelling.has(id))return
+   cancelling.add(id)
    button.disabled=true
+   const cancelledFromChart=dialog.open
+   const status=find(cancelledFromChart?'[data-chart-order-status]':'[data-synthetic-order-status]')
+   status.textContent='Cancelling practice order…'
    try{
-    await accountRequest('/synthetic/orders/'+button.dataset.syntheticCancel,null,'DELETE')
-    if(isOpen())await loadOrders()
+    await accountRequest('/synthetic/orders/'+id,null,'DELETE')
+    if(isOpen()){
+     await loadOrders()
+     status.textContent='Practice order cancelled.'
+     if(cancelledFromChart&&dialog.open&&document.activeElement===dialog)chartOrderSummary.focus({preventScroll:true})
+    }
    }catch(error){
-    find('[data-synthetic-order-status]').textContent=error.message
-    button.disabled=false
+    if(isOpen()&&error.status===409)await loadOrders()
+    status.textContent=error.message
+   }finally{
+    cancelling.delete(id)
+    shell.querySelectorAll(`[data-synthetic-cancel="${id}"]`).forEach(control=>{
+     control.disabled=false
+     control.textContent='Cancel'
+    })
    }
   })
  }
