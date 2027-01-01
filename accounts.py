@@ -7,7 +7,7 @@ import sqlite3
 import time
 from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Response, Depends
-from pydantic import BaseModel,Field,SecretStr
+from pydantic import BaseModel,Field,SecretStr,ValidationError
 from personal import initialize,store,latest,MARKET
 from analysis_tools import Portfolio,xray
 from conversation import State
@@ -20,6 +20,8 @@ def digest(request):
     return sha256(request.cookies.get("investiq","").encode()).hexdigest()
 
 def current(request:Request):
+    if not request.cookies.get('investiq'):
+        return None
     with store() as db:
         u=db.execute("""SELECT users.id,COALESCE(external_identities.display_name,users.name) AS name
          FROM sessions JOIN users ON sessions.owner=users.id
@@ -117,6 +119,21 @@ class Snapshot(BaseModel):
     content:dict
     replace:bool=False
 
+class SavedAnswer(BaseModel):
+    text:str
+    label:str|None=None
+    used:bool=False
+    hits:list[dict]=Field(default_factory=list)
+    follow:list[str]=Field(default_factory=list)
+
+class SavedTurn(BaseModel):
+    q:str=Field(min_length=1,max_length=360)
+    answer:SavedAnswer|None=None
+
+class SavedChat(BaseModel):
+    turns:list[SavedTurn]=Field(min_length=1)
+    context:State=Field(default_factory=State)
+
 @router.post('/library')
 def save(item:Snapshot,uid:int=Depends(owner)):
     title=item.title.strip()
@@ -124,7 +141,10 @@ def save(item:Snapshot,uid:int=Depends(owner)):
         raise HTTPException(422,'Enter a name.')
     content=item.content
     if item.kind=='portfolio':
-        portfolio=Portfolio.model_validate(content.get('portfolio') or {}) if content.get('portfolio') else None
+        try:
+            portfolio=Portfolio.model_validate(content.get('portfolio'))
+        except ValidationError as exc:
+            raise HTTPException(422,'Calculate a valid portfolio first.') from exc
         if not portfolio or not portfolio.month or content.get('mode') not in ['Current value','Monthly SIP']:
             raise HTTPException(422,'Calculate the portfolio first.')
         with closing(sqlite3.connect(MARKET.as_uri()+'?mode=ro',uri=True)) as market:
@@ -132,10 +152,10 @@ def save(item:Snapshot,uid:int=Depends(owner)):
             xray(market,portfolio)
         content={'portfolio':portfolio.model_dump(mode='json'),'mode':content['mode']}
     else:
-        if not isinstance(content.get('turns'),list) or not content['turns']:
-            raise HTTPException(422,'Ask a question first.')
-        state=State.model_validate(content.get('context',{}))
-        content={'turns':content['turns'],'context':state.model_dump()}
+        try:
+            content=SavedChat.model_validate(content).model_dump(mode='json',exclude_none=True)
+        except ValidationError as exc:
+            raise HTTPException(422,'This conversation could not be saved. Check that it contains a valid question.') from exc
     body=json.dumps(content,allow_nan=False)
     if len(body)>1500000:
         raise HTTPException(413,'Start a shorter conversation before saving.')

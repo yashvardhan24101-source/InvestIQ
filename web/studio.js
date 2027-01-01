@@ -64,7 +64,7 @@ function chatScreen(){
  if(pending)box.insertAdjacentHTML('beforeend','<p class="muted">Checking the evidence…</p>')
  else if(turns.length){
   box.insertAdjacentHTML('beforeend','<div id="chips"></div>')
-  suggestions(turns.at(-1).answer.follow||[])
+  suggestions(Array.isArray(turns.at(-1).answer?.follow)?turns.at(-1).answer.follow:[])
  }
  box.scrollTop=box.scrollHeight
  if(turns.length&&page.querySelector('.talk').getBoundingClientRect().bottom>innerHeight)page.querySelector('.talk').scrollIntoView({block:'nearest'})

@@ -7,13 +7,14 @@ async function accountRequest(path,body,method=body?'POST':'GET'){
   method,headers:{'X-InvestIQ-User':profile?.id||'guest','Content-Type':'application/json'},
   body:body?JSON.stringify(body):undefined,cache:'no-store'
  })
- const result=await r.json()
+ const result=await r.json().catch(()=>undefined)
  if(!r.ok){
   if(r.status===401&&profile)location.reload()
-  const err=new Error(typeof result.detail==='string'?result.detail:'Check the fields and try again.')
+  const err=new Error(typeof result?.detail==='string'?result.detail:r.status>=500?'InvestIQ couldn’t reach the account service. Try again.':'Check the fields and try again.')
   err.status=r.status
   throw err
  }
+ if(result===undefined)throw Error('InvestIQ received an incomplete account response. Try again.')
  return result
 }
 async function loadAccount(){
@@ -169,12 +170,17 @@ function navigateTo(target){
 }
 accountButton.onclick=()=>{
  if(!profile)return signIn()
- show(profile.name,'<div class="choices"><button onclick="navigateTo(\'library\')">My library →</button><button onclick="navigateTo(\'alerts\')">Alert settings →</button><button id="logout">Sign out</button></div>')
+ show(profile.name,'<div class="choices"><button onclick="navigateTo(\'library\')">My library →</button><button onclick="navigateTo(\'alerts\')">'+(data?.preview?'Alert availability':'Alert settings')+' →</button><button id="logout">Sign out</button></div><p id="logoutError" role="alert"></p>')
  $('logout').onclick=async()=>{
-  await accountRequest('/logout',{})
-  authChannel.postMessage('changed')
-  location.replace(location.pathname+'#overview')
-  location.reload()
+  const control=$('logout'),error=$('logoutError')
+  control.disabled=true
+  error.textContent=''
+  try{
+   await accountRequest('/logout',{})
+   authChannel.postMessage('changed')
+   location.replace(location.pathname+'#overview')
+   location.reload()
+  }catch(err){error.textContent=err.message;control.disabled=false}
  }
 }
 $('inbox').onclick=()=>navigateTo('alerts')
@@ -204,30 +210,42 @@ function saveSnapshot(kind){
  }
 }
 async function restore(id){
+ const origin=version
  try{
   const item=await accountRequest('/library/'+id)
+  if(origin!==version)return
   if(item.portfolio){
+   const restored=await api('xray',item.portfolio)
+   if(origin!==version)return
    month=item.portfolio.month
    positions=item.portfolio.positions
    mode=item.mode
    invalidate()
    portfolio=item.portfolio
-   report=await api('xray',portfolio)
-   location.hash='xray'
+   report=restored
+   navigateTo('xray')
   }else{
-   chatEpoch++;pending=false;turns=item.turns
-   context=['document','portfolio'].includes(item.context.topic)?{}:item.context
-   location.hash='chat'
+   chatEpoch++;pending=false;turns=(item.turns||[]).filter(turn=>typeof turn?.q==='string')
+   context=['document','portfolio'].includes(item.context?.topic)?{}:item.context||{}
+   navigateTo('chat')
   }
  }catch(err){alert(err.message)}
 }
 async function forget(id){
  if(!confirm('Delete this saved item from your library?'))return
- await accountRequest('/library/'+id,null,'DELETE')
- await render()
+ const origin=version
+ try{
+  await accountRequest('/library/'+id,null,'DELETE')
+  if(origin===version)await render()
+ }catch(err){if(origin===version)alert(err.message)}
 }
 async function personalPage(){
  const screen=view
+ const origin=version
+ if(screen==='alerts'&&data.preview){
+  page.innerHTML='<section class="card full">'+emptyPanel('calendar','Fund alerts run in the local edition','The hosted site uses a dated fund snapshot. You can still save funds to your watchlist and use calendar reminders.',link('saved','Open watchlist')+link('calendar','Open calendar'))+'</section>'
+  return
+ }
  if(!profile){
   const action='<button class="primary" onclick="signIn()">Sign in</button>'
   const prompt=screen==='alerts'
@@ -236,10 +254,14 @@ async function personalPage(){
   page.innerHTML='<section class="card full">'+prompt+'</section>'
   return
  }
- await loadAccount()
- if(screen!==view||!profile)return
+ try{await loadAccount()}
+ catch(err){
+  if(origin===version)page.innerHTML='<section class="card full">'+emptyPanel('layers','Could not load your account',err.message,'<button class="outline" onclick="render()">Retry</button>')+'</section>'
+  return
+ }
+ if(origin!==version||!profile)return
  if(screen==='library'){
-  page.innerHTML='<section class="card full"><div class="row sectiontitle"><h2>Saved work</h2><a href="#alerts">Manage alerts →</a></div><p class="muted">Reopen saved X-Rays or conversations. To resume private document or portfolio questions, attach the context again.</p>'+
+  page.innerHTML='<section class="card full"><div class="row sectiontitle"><h2>Saved work</h2>'+(data.preview?'':'<a href="#alerts">Manage alerts →</a>')+'</div><p class="muted">Reopen saved X-Rays or conversations. To resume private document or portfolio questions, attach the context again.</p>'+
    (profile.library.map(r=>`<div class="row entry"><button class="record" onclick="restore(${r.id})">${esc(r.title)}<small>${r.kind==='chat'?'Conversation':'Portfolio'} · ${new Date(r.saved*1000).toLocaleString()}</small></button><button class="quiet" onclick="forget(${r.id})">Delete</button></div>`).join('')||
    '<div class="choices"><a href="#chat">Start a chat →</a><a href="#xray">Build an X-Ray →</a></div>')+'</section>'
   return
@@ -276,7 +298,7 @@ function configure(c){
  }
 }
 setInterval(async()=>{
- if(!profile||document.hidden)return
+ if(!profile||document.hidden||data?.preview)return
  try{
   const before=profile.alerts[0]?.id
   await loadAccount()

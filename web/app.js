@@ -28,6 +28,16 @@ const pct=n=>'<span class="pct '+(n<0?'red':'')+'">'+(n<0?'↘ ':n>0?'↗ ':'–
 const prompts=['Why is my Groww SIP missing after debit?','What is a mutual fund expense ratio?','How do I spot a fake trading app?']
 let data, chart=[],code='122639',period=6,losers=false,view,version=0
 let accountReady
+let disclosureRequest
+
+function loadDisclosures(){
+ if(disclosures)return Promise.resolve(disclosures)
+ if(!disclosureRequest)disclosureRequest=api('disclosures').then(result=>{
+  disclosures=result
+  return result
+ }).finally(()=>{disclosureRequest=undefined})
+ return disclosureRequest
+}
 let watch=JSON.parse(localStorage.getItem('iq-watch')||'[]')
 async function api(url,input){
  const response=await fetch('/api/'+url,input?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}:{})
@@ -286,7 +296,7 @@ async function renderScreen(){
   window.scrollTo(0,0)
   return syntheticTrading(current)
  }
- if(data.preview&&['signin','register','library','alerts','trading'].includes(view)){
+ if(data.preview&&!data.synthetic&&['signin','register','library','alerts','trading'].includes(view)){
   removeSubnav()
   document.querySelector('.headline').hidden=true
   const trading=view==='trading'
@@ -294,7 +304,7 @@ async function renderScreen(){
   return
  }
  if(['xray','analyze','compare'].includes(view)&&!disclosures){
-  try{disclosures=await api('disclosures')}
+  try{await loadDisclosures()}
   catch(error){
    if(current===version)page.innerHTML='<p>Could not load fund disclosures. <button onclick="render()">Retry</button></p>'
    return
@@ -431,12 +441,12 @@ function explainChart(){
  if(view==='chat')chatScreen()
  else location.hash='chat'
 }
-$('sources').onclick=()=>show('Data sources',`<p>Last local refresh · ${new Date(data.refresh).toLocaleString()}</p>
- <p>${data.errors.length?esc(data.errors.join(', '))+' failed to refresh. Prior values may be visible.':'All tracked sources refreshed successfully.'}</p>
+$('sources').onclick=()=>show('Data sources',`<p>${data.preview?'Historical snapshot exported':'Last local refresh'} · ${new Date(data.refresh).toLocaleString()}</p>
+ <p>${data.preview?'The public dashboard uses a dated snapshot. The simulator uses fictional prices.':data.errors.length?esc(data.errors.join(', '))+' failed to refresh. Prior values may be visible.':'All tracked sources refreshed successfully.'}</p>
  <p><b>Fund NAVs</b><br>AMFI direct growth plans. Chart percentages measure the change between the first and last displayed values.</p>
  <p><b>Stock prices</b><br>NSE closing files and Nifty 50 constituents. Values reflect completed sessions.</p>
  <p><b>Fee comparison</b><br>PPFAS plan-level disclosures.</p>
- <p><b>Ask InvestIQ</b><br>${data.chunks} local passages from regulators, broker help pages and fund documents. The model selects excerpts. Check dates and context in the linked source.</p>`)
+ <p><b>Ask InvestIQ</b><br>${data.preview?'Public answers cover built-in explanations, calculations, and the document or portfolio context you supply. The full document index is available in the local edition.':data.chunks+' local passages from regulators, broker help pages and fund documents. The model selects excerpts. Check dates and context in the linked source.'}</p>`)
 window.addEventListener('resize',()=>{if(chart.length)draw()})
 async function init(){
  try{
@@ -446,7 +456,6 @@ async function init(){
    if(!response.ok)throw Error('Dashboard snapshot unavailable')
    return response.json()
   }).catch(()=>api('dashboard')):api('dashboard'))
-  api('disclosures').then(result=>{disclosures=result}).catch(()=>{})
   if(data.preview&&!data.synthetic){
    $('account').textContent='Local app'
    document.title='InvestIQ preview'
