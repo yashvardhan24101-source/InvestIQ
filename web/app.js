@@ -255,6 +255,7 @@ async function renderScreen(){
  const titles={overview:'Market overview',funds:'Fund explorer',tools:'Calculators',saved:'Watchlist',analyze:'Document analyzer',xray:'Portfolio X-Ray',chat:'Ask InvestIQ',library:'My library',alerts:'Alerts'}
  Object.assign(titles,{signin:'Sign in',register:'Create an account'})
  view=location.hash.slice(1)
+ if(view!=='analyze')queuedAnalyzerFiles=undefined
  if(view&&!['overview','dashboard','toolkit'].includes(view)){
   await accountReady
   if(current!==version)return

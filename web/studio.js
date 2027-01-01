@@ -1,9 +1,23 @@
 let disclosures, month, report, portfolio, reviewed=[], drafts=[], scanStatus='', scanning=false
 let positions=[{scheme:'PPFCF',amount:''}],mode='Current value'
 let turns=[], context={}, pending=false, chatEpoch=0
+let queuedAnalyzerFiles
+
+function openAnalyzerFiles(files){
+ if(!files.length)return
+ queuedAnalyzerFiles=files
+ navigateTo('analyze')
+}
+
 function studio(screen){
  if(screen==='chat')return chatScreen()
- if(screen==='analyze')return analyzer()
+ if(screen==='analyze'){
+  const files=queuedAnalyzerFiles
+  queuedAnalyzerFiles=undefined
+  analyzer()
+  if(files)readFiles(files)
+  return
+ }
  return portfolioScreen()
 }
 function switchChat(state={},question=''){
@@ -105,7 +119,7 @@ function analyzer(){
  page.innerHTML='<section class="card"><h2>Check a screenshot or notice</h2><p class="sub">Two files maximum (JPG, PNG or PDF), 30 pages combined. 10 MB per file.</p>'+
  '<label class="drop" id="drop">Choose files or drop them here<input type="file" id="files" accept="image/jpeg,image/png,application/pdf" multiple></label>'+
  '<div class="row"><button class="outline" id="sample">Try sample text</button><button id="clear">Clear pages</button></div><p class="muted" id="progress" role="status"></p><div id="drafts"></div>'+
- '<p class="muted">Files stay in your browser. Review the text and remove personal details before local analysis.</p><button class="primary" id="review">Analyze reviewed text →</button></section>'+
+ '<p class="muted">Files stay in your browser. '+(data.preview?'InvestIQ receives the reviewed text when you select Analyze. Remove personal details first.':'Review the text and remove personal details before local analysis.')+'</p><button class="primary" id="review">Analyze reviewed text →</button></section>'+
  '<section class="card"><h2>Findings</h2><div id="findings" aria-live="polite"><p class="sub">Dates, amounts, fee checks and important clauses appear here.</p></div></section>'
  $('progress').textContent=scanStatus
  $('files').onchange=e=>readFiles([...e.target.files])

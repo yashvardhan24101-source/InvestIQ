@@ -159,11 +159,7 @@ function home(){
  revealToolkit()
  page.querySelectorAll('[data-jump]').forEach(button=>button.onclick=()=>scrollHomeTo(button.dataset.jump))
  $('attach').onclick=()=>$('picker').click()
- $('picker').onchange=e=>{
-  const files=[...e.target.files]
-  location.hash='analyze'
-  window.addEventListener('hashchange',()=>readFiles(files),{once:true})
- }
+ $('picker').onchange=e=>openAnalyzerFiles([...e.target.files])
  const box=$('universal').querySelector('textarea')
  mountHomeAsk(box)
  if(location.hash==='#toolkit')requestAnimationFrame(()=>{
